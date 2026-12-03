@@ -4,3 +4,6 @@
 *.ps1 text eol=crlf
 *.png binary
 *.ico binary
+
+# I frammenti di log restano con CRLF, come li scrive il gioco
+testdata/** -text
