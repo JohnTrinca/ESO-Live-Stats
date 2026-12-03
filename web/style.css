@@ -1,0 +1,23 @@
+:root {
+  --bg: #111418;
+  --fg: #e6e6e6;
+  --muted: #8a919a;
+  --bar: #1c2128;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.4 system-ui, "Segoe UI", sans-serif;
+}
+
+#statusbar {
+  padding: 6px 10px;
+  background: var(--bar);
+  color: var(--muted);
+}
+
+#grid { padding: 8px; }

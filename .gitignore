@@ -1,0 +1,35 @@
+# Log reali di ESO: contengono nomi e @account di altri giocatori e possono pesare centinaia di MB.
+# Per i test si usano solo frammenti anonimizzati in testdata/.
+/Log-Esempio/
+*.log
+!testdata/**/*.log
+
+# Configurazione e dati locali generati al primo avvio
+/config.json
+/layouts.json
+
+# Build
+/esometer
+/esometer.exe
+/dist/
+/bin/
+*.exe
+*.test
+*.out
+coverage.*
+
+# Go
+/vendor/
+go.work
+go.work.sum
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code (impostazioni personali)
+.claude/settings.local.json
