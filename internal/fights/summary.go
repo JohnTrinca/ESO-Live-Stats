@@ -12,7 +12,39 @@ type Summary struct {
 	BossDamage  int64           `json:"bossDamage"`
 	Active      bool            `json:"active"`
 	Players     []PlayerSummary `json:"players"`
+	Enemies     []EnemySummary  `json:"enemies"`
 }
+
+// EnemySummary è lo stato di un nemico per il frame "Vita nemici".
+type EnemySummary struct {
+	Name      string `json:"name"`
+	IsBoss    bool   `json:"isBoss"`
+	Health    int    `json:"health"`
+	MaxHealth int    `json:"maxHealth"`
+	Shield    int    `json:"shield"`
+	Dead      bool   `json:"dead"`
+}
+
+// Header è la versione ridotta di un fight per l'elenco dello storico.
+type Header struct {
+	ID          int     `json:"id"`
+	Label       string  `json:"label"`
+	StartUnixMs int64   `json:"startUnixMs"`
+	DurationMs  int64   `json:"durationMs"`
+	GroupDPS    float64 `json:"groupDps"`
+}
+
+// Header restituisce la testata del riepilogo.
+func (s Summary) Header() Header {
+	return Header{ID: s.ID, Label: s.Label, StartUnixMs: s.StartUnixMs, DurationMs: s.DurationMs, GroupDPS: s.GroupDPS}
+}
+
+// Quanti nemici non boss mostrare al massimo, e per quanto tempo dall'ultimo
+// evento un nemico vivo resta "in combattimento".
+const (
+	maxEnemies    = 20
+	enemyRecentMs = 10_000
+)
 
 // PlayerSummary riassume un giocatore in un fight.
 type PlayerSummary struct {
@@ -53,6 +85,27 @@ func (f *Fight) Summary() Summary {
 			ps.Share = float64(p.Damage) / float64(f.GroupDamage)
 		}
 		s.Players = append(s.Players, ps)
+	}
+
+	// nemici in combattimento con il gruppo (colpiti o che colpiscono):
+	// i boss sempre, anche morti; gli altri solo se vivi e visti di recente
+	var latest int64
+	for _, e := range f.enemies {
+		latest = max(latest, e.LastSeen)
+	}
+	for _, e := range f.Enemies() {
+		if !e.Engaged {
+			continue
+		}
+		if !e.IsBoss && (e.Dead || e.LastSeen < latest-enemyRecentMs) {
+			continue
+		}
+		if len(s.Enemies) >= maxEnemies {
+			break
+		}
+		s.Enemies = append(s.Enemies, EnemySummary{
+			Name: e.Name, IsBoss: e.IsBoss, Health: e.Health, MaxHealth: e.MaxHealth, Shield: e.Shield, Dead: e.Dead,
+		})
 	}
 	return s
 }

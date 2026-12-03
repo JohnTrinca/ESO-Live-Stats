@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -75,7 +76,10 @@ func main() {
 		source = startLive(ctx, path, m)
 	}
 
-	srv := &server.Server{Meter: m, Source: source, Static: web.FS, Version: version, Replay: *replay != ""}
+	srv := &server.Server{
+		Meter: m, Source: source, Static: web.FS, Version: version, Replay: *replay != "",
+		LayoutsPath: filepath.Join(dataDir(), "layouts.json"),
+	}
 	addr := net.JoinHostPort(*bind, strconv.Itoa(*port))
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {

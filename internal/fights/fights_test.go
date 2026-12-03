@@ -90,6 +90,16 @@ func TestDamageAttribution(t *testing.T) {
 	if due.Damage != 800 || due.BossDamage != 500 || due.Healing != 400 || due.Overheal != 100 {
 		t.Errorf("Due: %+v", due)
 	}
+	if len(s.Enemies) != 2 || s.Enemies[0].Name != "Lokkestiiz" || !s.Enemies[0].IsBoss || s.Enemies[0].MaxHealth != 100 {
+		t.Errorf("nemici: %+v", s.Enemies)
+	}
+
+	// morte di un nemico non boss: sparisce dall'elenco
+	h.feed(hit(5100, "DIED", 1, 91, 0, 0))
+	s = h.tr.Current().Summary()
+	if len(s.Enemies) != 1 || s.Enemies[0].Name != "Lokkestiiz" {
+		t.Errorf("nemici dopo la morte dell'add: %+v", s.Enemies)
+	}
 }
 
 func TestSegmentation(t *testing.T) {

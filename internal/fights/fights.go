@@ -57,6 +57,39 @@ type Fight struct {
 	Bosses      []string
 
 	players map[string]*PlayerStats
+	enemies map[int]*EnemyStats // per unitId
+}
+
+// EnemyStats è l'ultimo stato noto di un nemico nel fight.
+type EnemyStats struct {
+	UnitID    int
+	Name      string
+	IsBoss    bool
+	Health    int
+	MaxHealth int
+	Shield    int
+	LastSeen  int64 // ms di log
+	Dead      bool
+	Engaged   bool // colpito dal gruppo
+}
+
+// Enemies restituisce i nemici: prima i boss, poi per vita massima.
+func (f *Fight) Enemies() []*EnemyStats {
+	out := make([]*EnemyStats, 0, len(f.enemies))
+	for _, e := range f.enemies {
+		out = append(out, e)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if a.IsBoss != b.IsBoss {
+			return a.IsBoss
+		}
+		if a.MaxHealth != b.MaxHealth {
+			return a.MaxHealth > b.MaxHealth
+		}
+		return a.UnitID < b.UnitID
+	})
+	return out
 }
 
 // DurationMs è la durata usata per il DPS: dal primo all'ultimo danno.
@@ -177,7 +210,43 @@ func (t *Tracker) Handle(ev parser.Event) {
 		case healResults[e.Result]:
 			t.heal(e)
 		}
+		t.trackEnemy(now, e.Source)
+		t.trackEnemy(now, e.Target)
+		if damageResults[e.Result] && t.cur != nil {
+			// un nemico che colpisce il gruppo è "in combattimento"
+			if en := t.cur.enemies[e.Source.UnitID]; en != nil {
+				if tgt := t.st.Unit(e.Target.UnitID); tgt != nil && tgt.InGroup() {
+					en.Engaged = true
+				}
+			}
+		}
+		if (e.Result == "DIED" || e.Result == "DIED_XP") && t.cur != nil {
+			if en := t.cur.enemies[e.Target.UnitID]; en != nil {
+				en.Dead, en.Health = true, 0
+			}
+		}
+	case *parser.EffectChanged:
+		t.trackEnemy(now, e.Source)
+		t.trackEnemy(now, e.Target)
 	}
+}
+
+// trackEnemy aggiorna la vita di un'unità ostile nel fight attivo.
+func (t *Tracker) trackEnemy(now int64, us parser.UnitState) {
+	if t.cur == nil || !us.Valid() || us.MaxHealth <= 0 {
+		return
+	}
+	u := t.st.Unit(us.UnitID)
+	if u == nil || !u.IsHostile() {
+		return
+	}
+	en := t.cur.enemies[us.UnitID]
+	if en == nil || en.Name != u.Name { // id nuovo o riusato
+		en = &EnemyStats{UnitID: us.UnitID, Name: u.Name, IsBoss: u.IsBoss}
+		t.cur.enemies[us.UnitID] = en
+	}
+	en.Health, en.MaxHealth, en.Shield, en.LastSeen = us.Health, us.MaxHealth, us.Shield, now
+	en.Dead = us.Health <= 0
 }
 
 // Tick chiude il fight attivo se, al tempo di log now, è scaduto.
@@ -225,6 +294,7 @@ func (t *Tracker) damage(e *parser.CombatEvent) {
 			StartUnixMs: t.st.LogStartUnixMs + now,
 			Active:      true,
 			players:     map[string]*PlayerStats{},
+			enemies:     map[int]*EnemyStats{},
 		}
 		t.nextID++
 		t.cur = f
@@ -240,6 +310,10 @@ func (t *Tracker) damage(e *parser.CombatEvent) {
 		p.BossDamage += hit
 		f.BossDamage += hit
 		f.addBoss(tgt.Name)
+	}
+	t.trackEnemy(now, e.Target)
+	if en := f.enemies[tgt.ID]; en != nil {
+		en.Engaged = true
 	}
 }
 

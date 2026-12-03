@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -115,4 +116,19 @@ func openAppWindow(url string) {
 	if err := exec.Command("cmd", "/c", "start", "", "msedge", "--app="+url, "--window-size=420,600").Start(); err != nil {
 		_ = exec.Command("open", url).Start() // macOS
 	}
+}
+
+// dataDir è la cartella di config.json e layouts.json: quella
+// dell'eseguibile, oppure quella corrente con "go run" (eseguibile in una
+// cartella temporanea).
+func dataDir() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return "."
+	}
+	dir := filepath.Dir(exe)
+	if strings.Contains(dir, "go-build") {
+		return "."
+	}
+	return dir
 }

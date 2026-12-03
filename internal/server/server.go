@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"net/http"
 	"strconv"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/JohnTrinca/ESO-Live-Stats/internal/fights"
@@ -21,6 +23,9 @@ type Server struct {
 	Version      string
 	Replay       bool          // la sorgente è un replay: il ritardo non ha senso
 	PushInterval time.Duration // predefinito 500 ms
+	LayoutsPath  string        // file JSON dei layout della dashboard
+
+	layoutsMu sync.Mutex
 }
 
 // Handler restituisce il mux HTTP.
@@ -31,6 +36,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/state", s.state)
 	mux.HandleFunc("GET /api/fights/{id}", s.fight)
 	mux.HandleFunc("GET /api/stream", s.stream)
+	mux.HandleFunc("GET /api/layouts", s.getLayouts)
+	mux.HandleFunc("PUT /api/layouts", s.putLayouts)
 	return mux
 }
 
@@ -49,10 +56,10 @@ type LogInfo struct {
 
 // State è il payload di /api/state e dello stream.
 type State struct {
-	Version string           `json:"version"`
-	Fight   *fights.Summary  `json:"fight"`
-	History []fights.Summary `json:"history"`
-	Log     LogInfo          `json:"log"`
+	Version string          `json:"version"`
+	Fight   *fights.Summary `json:"fight"`
+	History []fights.Header `json:"history"` // dal più recente; il dettaglio con /api/fights/{id}
+	Log     LogInfo         `json:"log"`
 }
 
 func (s *Server) logInfo() LogInfo {
@@ -75,20 +82,43 @@ func (s *Server) logInfo() LogInfo {
 	return info
 }
 
-func (s *Server) snapshot() State {
-	out := State{Version: s.Version, History: s.Meter.History(), Log: s.logInfo()}
+// snapshot costruisce lo stato. topics, se non vuoto, limita i dati del
+// fight a quelli richiesti ("damage", "heal", "enemies").
+func (s *Server) snapshot(topics map[string]bool) State {
+	out := State{Version: s.Version, History: []fights.Header{}, Log: s.logInfo()}
+	for _, h := range s.Meter.History() {
+		out.History = append(out.History, h.Header())
+	}
 	if f, ok := s.Meter.Current(); ok {
+		if len(topics) > 0 {
+			if !topics["damage"] && !topics["heal"] {
+				f.Players = nil
+			}
+			if !topics["enemies"] {
+				f.Enemies = nil
+			}
+		}
 		out.Fight = &f
 	}
 	return out
+}
+
+func parseTopics(r *http.Request) map[string]bool {
+	topics := map[string]bool{}
+	for _, t := range strings.Split(r.URL.Query().Get("topics"), ",") {
+		if t = strings.TrimSpace(t); t != "" {
+			topics[t] = true
+		}
+	}
+	return topics
 }
 
 func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, map[string]any{"ok": true, "version": s.Version, "log": s.logInfo()})
 }
 
-func (s *Server) state(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, s.snapshot())
+func (s *Server) state(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, s.snapshot(parseTopics(r)))
 }
 
 func (s *Server) fight(w http.ResponseWriter, r *http.Request) {
@@ -125,12 +155,13 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
+	topics := parseTopics(r)
 	lastVersion := int64(-1)
 	var lastSent time.Time
 	for {
 		v := s.Meter.Stats().Version
 		if v != lastVersion || time.Since(lastSent) >= 5*time.Second {
-			data, err := json.Marshal(s.snapshot())
+			data, err := json.Marshal(s.snapshot(topics))
 			if err != nil {
 				return
 			}

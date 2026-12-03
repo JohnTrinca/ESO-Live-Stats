@@ -4,8 +4,10 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -35,6 +37,7 @@ func newTestServer(t *testing.T) (*httptest.Server, *meter.Meter) {
 		Static:       fstest.MapFS{"index.html": {Data: []byte("ok")}},
 		Version:      "test",
 		PushInterval: 10 * time.Millisecond,
+		LayoutsPath:  filepath.Join(t.TempDir(), "layouts.json"),
 	}
 	ts := httptest.NewServer(s.Handler())
 	t.Cleanup(ts.Close)
@@ -69,6 +72,43 @@ func TestState(t *testing.T) {
 		t.Errorf("/api/fights/99: %d", res3.StatusCode)
 	}
 	res3.Body.Close()
+}
+
+func TestLayouts(t *testing.T) {
+	ts, _ := newTestServer(t)
+	get := func() string {
+		res, err := http.Get(ts.URL + "/api/layouts")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		return string(b)
+	}
+	put := func(body string) int {
+		req, _ := http.NewRequest("PUT", ts.URL+"/api/layouts", strings.NewReader(body))
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if got := get(); got != emptyLayouts {
+		t.Fatalf("iniziale: %s", got)
+	}
+	want := `{"layouts":[{"name":"Telefono","widgets":[]}]}`
+	if code := put(want); code != http.StatusNoContent {
+		t.Fatalf("PUT: %d", code)
+	}
+	if got := get(); got != want {
+		t.Fatalf("dopo PUT: %s", got)
+	}
+	for _, bad := range []string{`[1,2]`, `non json`, ``} {
+		if code := put(bad); code != http.StatusBadRequest {
+			t.Errorf("PUT %q: %d, atteso 400", bad, code)
+		}
+	}
 }
 
 func TestStream(t *testing.T) {

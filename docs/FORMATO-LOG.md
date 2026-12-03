@@ -169,3 +169,24 @@ Note:
 - Tabelle di unità, abilità ed effetti azzerate a ogni `BEGIN_LOG` e aggiornate (non solo inserite) a ogni `UNIT_ADDED`.
 - Stato bersaglio: gestire i tre casi (blocco completo, `*`, blocco a zero).
 - Campi in coda opzionali: leggere per posizione e tollerare lunghezze diverse.
+
+---
+
+## 6. Validazione con ESO Logs
+
+Fight di riferimento: primo Lokkestiiz Veterano HM (4:34) dello stesso log, confrontato con il report di ESO Logs.
+
+| Metrica | Esito |
+|---|---|
+| Durata del fight | identica (4:34.1) |
+| Danno e DPS per giocatore | scarto massimo **0,02%** su tutti i 12 giocatori (tolleranza M2: ±2%) |
+| Quote % | identiche al decimale |
+| Cure | inferiori a ESO Logs: la differenza totale (~3,2 M) coincide con il danno assorbito dagli scudi (`DAMAGE_SHIELDED` sui membri del gruppo, 3,16 M). ESO Logs conta gli scudi come cure e li attribuisce a chi li ha lanciati |
+
+Regole confermate dal confronto:
+- risultati di danno: `DAMAGE`, `CRITICAL_DAMAGE`, `DOT_TICK`, `DOT_TICK_CRITICAL`, `BLOCKED_DAMAGE`, `DAMAGE_SHIELDED` (scudi dei nemici);
+- il danno dei pet va al proprietario (campo owner);
+- si conta solo il danno verso unità `HOSTILE`;
+- durata = dal primo all'ultimo danno del gruppo.
+
+Da fare per il frame Healing: attribuire gli scudi a chi li ha lanciati (incrociando `EFFECT_CHANGED` e il campo scudo dello stato unità) e mostrarli in una colonna separata, come previsto dall'analisi.

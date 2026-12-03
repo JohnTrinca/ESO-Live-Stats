@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ESO Meter</title>
+  <link rel="stylesheet" href="vendor/gridstack/gridstack.min.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,20 +13,45 @@
     <span id="fight-label">In attesa…</span>
     <span id="fight-time" class="muted"></span>
     <span class="spacer"></span>
-    <select id="fight-select" title="Fight da mostrare">
-      <option value="live">Corrente</option>
-    </select>
+    <select id="fight-select" title="Fight da mostrare"></select>
+    <button id="edit-toggle" class="icon" title="Modifica la dashboard" aria-pressed="false">✎</button>
   </header>
+
+  <div id="edit-bar" hidden>
+    <label>Layout <select id="layout-select"></select></label>
+    <button id="layout-new">Nuovo</button>
+    <button id="layout-rename">Rinomina</button>
+    <button id="layout-delete">Elimina</button>
+    <span class="spacer"></span>
+    <select id="widget-add">
+      <option value="">+ Aggiungi frame…</option>
+    </select>
+    <button id="edit-done">Fatto</button>
+  </div>
+
   <div id="warning" hidden></div>
 
-  <main id="grid">
-    <section class="frame" id="frame-damage">
-      <h2>Danno alleati <span id="group-total" class="muted"></span></h2>
-      <ol id="damage-list" class="bars"></ol>
-    </section>
+  <main>
+    <div id="grid" class="grid-stack"></div>
   </main>
 
   <footer id="logbar" class="muted"></footer>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <h3 id="settings-title"></h3>
+      <div id="settings-fields"></div>
+      <menu>
+        <button value="cancel">Annulla</button>
+        <button value="ok" class="primary">Salva</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script src="vendor/gridstack/gridstack-all.min.js"></script>
+  <script src="core.js"></script>
+  <script src="widgets/damage.js"></script>
+  <script src="widgets/enemies.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
