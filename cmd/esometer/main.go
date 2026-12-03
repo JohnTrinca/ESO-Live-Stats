@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/JohnTrinca/ESO-Live-Stats/internal/config"
 	"github.com/JohnTrinca/ESO-Live-Stats/internal/fights"
 	"github.com/JohnTrinca/ESO-Live-Stats/internal/meter"
 	"github.com/JohnTrinca/ESO-Live-Stats/internal/server"
@@ -36,7 +37,7 @@ func main() {
 		report      = flag.Bool("report", false, "con -replay: stampa il riepilogo dei fight ed esce")
 		minDuration = flag.Duration("min-duration", 0, "con -report: ignora i fight più brevi (es. 30s)")
 		grace       = flag.Duration("grace", 3*time.Second, "attesa dopo la fine del combattimento prima di chiudere il fight")
-		open        = flag.Bool("open", false, "apre la finestra app di Edge all'avvio")
+		open        = flag.Bool("open", false, "apre la finestra app di Edge all'avvio (predefinito: openOnStart in config.json)")
 		showVersion = flag.Bool("version", false, "stampa la versione ed esce")
 	)
 	flag.Parse()
@@ -46,10 +47,9 @@ func main() {
 		return
 	}
 
-	cfg := fights.DefaultConfig()
-	cfg.GraceMs = grace.Milliseconds()
-
 	if *report {
+		cfg := fights.DefaultConfig()
+		cfg.GraceMs = grace.Milliseconds()
 		if *replay == "" {
 			fail("-report richiede -replay <file>")
 		}
@@ -58,6 +58,37 @@ func main() {
 		}
 		return
 	}
+
+	// config.json accanto all'eseguibile; i flag indicati esplicitamente
+	// hanno la precedenza
+	cfgPath := filepath.Join(dataDir(), "config.json")
+	conf, created, err := config.Load(cfgPath)
+	if err != nil {
+		fail(err.Error())
+	}
+	if created {
+		log.Printf("creato %s con le impostazioni predefinite", cfgPath)
+	}
+	setFlags := map[string]bool{}
+	flag.Visit(func(f *flag.Flag) { setFlags[f.Name] = true })
+	if setFlags["port"] {
+		conf.Port = *port
+	}
+	if setFlags["bind"] {
+		conf.Bind = *bind
+	}
+	if setFlags["log"] {
+		conf.LogPath = *logPath
+	}
+	if setFlags["grace"] {
+		conf.CombatGraceMs = grace.Milliseconds()
+	}
+	openWindow := conf.OpenOnStart && *replay == "" // in replay solo con -open
+	if setFlags["open"] {
+		openWindow = *open
+	}
+
+	cfg := fights.Config{GraceMs: conf.CombatGraceMs, HistorySize: conf.HistorySize}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -68,7 +99,7 @@ func main() {
 		log.Printf("replay di %s (velocità %gx, da %d ms)", *replay, *speed, replayFrom.Milliseconds())
 		source = startReplay(ctx, *replay, *speed, replayFrom.Milliseconds(), m)
 	} else {
-		path := *logPath
+		path := conf.LogPath
 		if path == "" {
 			path = tailer.DetectPath()
 		}
@@ -78,22 +109,22 @@ func main() {
 
 	srv := &server.Server{
 		Meter: m, Source: source, Static: web.FS, Version: version, Replay: *replay != "",
-		LayoutsPath: filepath.Join(dataDir(), "layouts.json"),
+		LayoutsPath:  filepath.Join(dataDir(), "layouts.json"),
+		PushInterval: time.Duration(conf.PushIntervalMs) * time.Millisecond,
 	}
-	addr := net.JoinHostPort(*bind, strconv.Itoa(*port))
+	addr := net.JoinHostPort(conf.Bind, strconv.Itoa(conf.Port))
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
-		fail(err.Error())
+		fail(fmt.Sprintf("non riesco ad aprire la porta %d (%v). ESO Meter è già avviato? Altrimenti cambia \"port\" in %s", conf.Port, err, cfgPath))
 	}
 	url := "http://" + addr
-	if *bind == "0.0.0.0" || *bind == "" {
-		url = "http://localhost:" + strconv.Itoa(*port)
+	if conf.Bind == "0.0.0.0" || conf.Bind == "::" {
+		url = "http://localhost:" + strconv.Itoa(conf.Port)
 	}
-	log.Printf("esometer %s: apri %s", version, url)
-	if *open {
+	log.Printf("ESO Meter %s: apri %s (Ctrl+C per uscire)", version, url)
+	if openWindow {
 		openAppWindow(url)
 	}
-
 	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 5 * time.Second}
 	go func() {
 		<-ctx.Done()
@@ -109,5 +140,10 @@ func main() {
 func fail(msg string) {
 	log.SetFlags(0)
 	log.Print("esometer: ", msg)
+	// avviato con doppio clic: la console si chiuderebbe subito
+	if len(os.Args) == 1 {
+		fmt.Fprint(os.Stderr, "\nPremi Invio per chiudere...")
+		fmt.Scanln()
+	}
 	os.Exit(1)
 }

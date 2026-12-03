@@ -31,5 +31,5 @@ go.work.sum
 Thumbs.db
 desktop.ini
 
-# Claude Code (impostazioni personali)
-.claude/settings.local.json
+# Claude Code (impostazioni locali)
+.claude/

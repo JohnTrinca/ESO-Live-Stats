@@ -4,17 +4,39 @@ Misuratore di danni per The Elder Scrolls Online, leggero e locale. Legge l'`Enc
 
 Nessun addon obbligatorio, nessun server esterno, nessuna interazione con il client di gioco.
 
-> Stato: in sviluppo. Analisi tecnica in [docs/ANALISI.md](docs/ANALISI.md).
+> Stato: **pre-release (beta)**. Analisi tecnica in [docs/ANALISI.md](docs/ANALISI.md).
 
-## Uso (anteprima)
+## Installazione
 
-1. In gioco, attiva il log con `/encounterlog` (va riattivato a ogni login).
-2. Avvia `esometer.exe`.
-3. Apri `http://localhost:7777`, oppure come finestra pulita:
+1. Scarica lo zip per il tuo sistema dalla pagina [Releases](https://github.com/JohnTrinca/ESO-Live-Stats/releases) (`esometer-windows-x64.zip` per Windows) ed estrailo in una cartella a tua scelta, ad esempio `Documenti\ESO Meter`.
+2. Avvia `esometer.exe` con un doppio clic. Al primo avvio Windows SmartScreen può mostrare «Windows ha protetto il PC», perché l'eseguibile non è firmato: scegli **Ulteriori informazioni → Esegui comunque**.
+3. Si apre una finestra di Edge con la dashboard. Lascia aperta anche la console nera: chiudendola si chiude il meter.
+4. In gioco, scrivi `/encounterlog` in chat (va ripetuto a ogni login). Il meter si aggancia al log da solo.
 
-   ```
-   msedge --app=http://localhost:7777 --window-size=420,600
-   ```
+Su macOS: dopo l'estrazione, la prima volta apri `esometer` con tasto destro → Apri.
+
+### Impostazioni
+
+Al primo avvio viene creato `config.json` accanto all'eseguibile:
+
+| Campo | Predefinito | Significato |
+|---|---|---|
+| `logPath` | `""` | percorso di `Encounter.log`; vuoto = rilevamento automatico (Documenti, anche sotto OneDrive) |
+| `port` | `7777` | porta della pagina web |
+| `bind` | `127.0.0.1` | `0.0.0.0` per aprire la pagina dal telefono in LAN (`http://IP-del-PC:7777`) |
+| `openOnStart` | `true` | apre la finestra all'avvio |
+| `combatGraceMs` | `3000` | attesa dopo la fine del combattimento prima di chiudere il fight |
+| `historySize` | `20` | fight conclusi tenuti in memoria |
+| `pushIntervalMs` | `500` | intervallo degli aggiornamenti alla pagina |
+
+I layout della dashboard si salvano in `layouts.json`, nella stessa cartella. Per tornare alle impostazioni predefinite basta cancellare i due file.
+
+## Uso
+
+- La dashboard è fatta di frame: Danni, Vita nemici, Cure (con gli scudi), Morti (con il recap degli ultimi 5 secondi). Con il pulsante ✎ si spostano, si ridimensionano e si salvano come layout con nome.
+- Il menu in alto permette di rivedere i fight precedenti della sessione.
+- La pagina si può aprire anche da un normale browser su `http://localhost:7777`.
+- Tutto resta sul PC: non c'è nessun server esterno e niente viene inviato a terzi.
 
 ## Sviluppo
 
