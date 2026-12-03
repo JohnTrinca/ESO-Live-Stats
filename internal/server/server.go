@@ -57,10 +57,11 @@ type LogInfo struct {
 
 // State è il payload di /api/state e dello stream.
 type State struct {
-	Version string          `json:"version"`
-	Fight   *fights.Summary `json:"fight"`
-	History []fights.Header `json:"history"` // dal più recente; il dettaglio con /api/fights/{id}
-	Log     LogInfo         `json:"log"`
+	Version   string                   `json:"version"`
+	Fight     *fights.Summary          `json:"fight"`
+	History   []fights.Header          `json:"history"`             // dal più recente; il dettaglio con /api/fights/{id}
+	Ultimates []fights.UltimateSummary `json:"ultimates,omitempty"` // stato attuale, non legato al fight
+	Log       LogInfo                  `json:"log"`
 }
 
 func (s *Server) logInfo() LogInfo {
@@ -84,7 +85,8 @@ func (s *Server) logInfo() LogInfo {
 }
 
 // snapshot costruisce lo stato. topics, se non vuoto, limita i dati del
-// fight a quelli richiesti ("damage", "heal", "enemies").
+// fight a quelli richiesti ("damage", "heal", "enemies", "deaths",
+// "debuffs", "ultimates").
 func (s *Server) snapshot(topics map[string]bool) State {
 	out := State{Version: s.Version, History: []fights.Header{}, Log: s.logInfo()}
 	for _, h := range s.Meter.History() {
@@ -98,11 +100,17 @@ func (s *Server) snapshot(topics map[string]bool) State {
 			if !topics["deaths"] {
 				f.Deaths = nil
 			}
+			if !topics["debuffs"] {
+				f.Debuffs = nil
+			}
 			if !topics["enemies"] {
 				f.Enemies = nil
 			}
 		}
 		out.Fight = &f
+	}
+	if len(topics) == 0 || topics["ultimates"] {
+		out.Ultimates = s.Meter.Ultimates()
 	}
 	return out
 }

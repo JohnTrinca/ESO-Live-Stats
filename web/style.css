@@ -190,3 +190,16 @@ ol.deaths .death-cause { color: #e08a7a; white-space: nowrap; overflow: hidden; 
   flex: none;
 }
 .recap-totals { font-size: 0.9em; margin-bottom: 4px; }
+
+/* Ultimate del gruppo */
+.bars.ult .bar { background: #3a4f8a; }
+.bars.ult li.local .bar { background: #4d66ad; }
+.bars.ult li.full .bar { background: #2f8a4f; }
+.bars.ult li.full .pct { color: #9fe0b0; font-weight: 600; }
+.bars.ult li.stale { opacity: 0.45; }
+
+/* Debuff sul boss */
+.bars.debuffs .bar { background: #5a3d78; }
+.bars.debuffs .dot { color: var(--muted); flex: none; width: 1.1em; text-align: center; font-size: 0.8em; }
+.bars.debuffs li.active .dot { color: #c7a2f0; }
+.bars.debuffs li.missing .name, .bars.debuffs li.missing .value { color: #d06a5a; }

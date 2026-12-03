@@ -14,6 +14,7 @@ type Summary struct {
 	Players     []PlayerSummary `json:"players"`
 	Enemies     []EnemySummary  `json:"enemies"`
 	Deaths      []Death         `json:"deaths"` // senza recap: vedi Fight.Death
+	Debuffs     *DebuffsSummary `json:"debuffs,omitempty"`
 
 	OtherShielding        int64 `json:"otherShielding"`
 	UnattributedShielding int64 `json:"unattributedShielding"`
@@ -82,6 +83,7 @@ func (f *Fight) Summary() Summary {
 		DurationMs: d, GroupDamage: f.GroupDamage, GroupDPS: perSec(f.GroupDamage),
 		BossDamage: f.BossDamage, Active: f.Active,
 		OtherShielding: f.OtherShielding, UnattributedShielding: f.UnattributedShielding,
+		Debuffs: f.Debuffs(),
 	}
 	deathsByKey := map[string]int{}
 	for _, death := range f.deaths {

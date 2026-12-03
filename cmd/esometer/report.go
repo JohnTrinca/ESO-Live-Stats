@@ -43,6 +43,16 @@ func runReport(path string, cfg fights.Config, minDurationMs int64, w io.Writer)
 				thousands(p.Shielding), thousands(p.Healing+p.Shielding), p.Deaths)
 		}
 		tw.Flush()
+		if d := f.Debuffs; d != nil && len(d.Debuffs) > 0 {
+			var parts []string
+			for _, db := range d.Debuffs {
+				if len(parts) == 16 {
+					break
+				}
+				parts = append(parts, fmt.Sprintf("%s %.0f%%", db.Name, db.Uptime*100))
+			}
+			fmt.Fprintf(w, "   debuff su %s (%s): %s\n", d.Target, formatDuration(d.WindowMs), strings.Join(parts, ", "))
+		}
 	}
 	return nil
 }

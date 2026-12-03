@@ -53,6 +53,8 @@ function defaultLayouts() {
           { id: "w2", type: "enemies", x: 0, y: 14, w: 12, h: 5, settings: {} },
           { id: "w3", type: "heal", x: 0, y: 19, w: 6, h: 9, settings: {} },
           { id: "w4", type: "deaths", x: 6, y: 19, w: 6, h: 9, settings: {} },
+          { id: "w5", type: "ultimates", x: 0, y: 28, w: 6, h: 9, settings: {} },
+          { id: "w6", type: "debuffs", x: 6, y: 28, w: 6, h: 9, settings: {} },
         ],
       },
     ],

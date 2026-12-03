@@ -203,3 +203,15 @@ Sul fight di riferimento, cure + scudi per giocatore rispetto a ESO Logs: healer
 - `DIED` e `DIED_XP` sullo stesso giocatore entro 1 s sono la stessa morte.
 - Il colpo finale (`DAMAGE` con overkill nel campo overflow) è scritto **dopo** `DIED`, con lo stesso tempo.
 - Morte di riferimento: Galatea a 3:33, Glacial Fist del Frost Atronach, come in ESO Logs.
+
+### Ultimate
+
+- Il valore `cur/500` arriva per tutti i 12 membri del gruppo, in ogni `COMBAT_EVENT`, `EFFECT_CHANGED` e `BEGIN_CAST` in cui compaiono come sorgente o bersaglio: fuori dal combattimento può restare fermo a lungo (il frame lo segnala come dato vecchio dopo 60 s).
+- Un calo di almeno 50 punti indica un'ultimate usata; il nome viene dal `BEGIN_CAST` dello stesso giocatore entro 1,5 s.
+
+### Debuff sul boss
+
+- Si contano gli `EFFECT_CHANGED` con `EFFECT_INFO` di tipo `DEBUFF`, bersaglio ostile e sorgente un giocatore (o un suo pet). Più abilityId con lo stesso nome (es. quattro varianti di Minor Breach) sono lo stesso debuff: è attivo finché almeno un'istanza (abilità + sorgente) è attiva.
+- La copertura si misura sul bersaglio principale (il boss ingaggiato con più vita massima), dall'ingaggio alla morte o all'ultimo danno del fight.
+- Il set di Alkosh compare come **Line-Breaker** (insieme a Roar of Alkosh), Z'en come **Touch of Z'en**.
+- ESO Logs, con il filtro "tutti i nemici", dà coperture più alte (es. Major Breach 70% contro il 57% sul solo Lokkestiiz) perché conta anche gli add durante le fasi in volo; il confronto sul solo boss non è stato possibile dall'interfaccia web.

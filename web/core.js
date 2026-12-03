@@ -6,7 +6,8 @@
 // Un widget dichiara:
 //   type      identificatore stabile (salvato nei layout)
 //   title     titolo mostrato nel frame
-//   topics    dati che gli servono dallo stream: "damage", "heal", "enemies"
+//   topics    dati che gli servono dallo stream: "damage", "heal", "enemies",
+//             "deaths", "ultimates", "debuffs"
 //   size      dimensione iniziale nella griglia {w, h} (12 colonne)
 //   defaults  impostazioni predefinite
 //   settings  campi del pannello impostazioni:

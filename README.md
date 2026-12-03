@@ -33,7 +33,7 @@ I layout della dashboard si salvano in `layouts.json`, nella stessa cartella. Pe
 
 ## Uso
 
-- La dashboard è fatta di frame: Danni, Vita nemici, Cure (con gli scudi), Morti (con il recap degli ultimi 5 secondi). Con il pulsante ✎ si spostano, si ridimensionano e si salvano come layout con nome.
+- La dashboard è fatta di frame: Danni, Vita nemici, Cure (con gli scudi), Morti (con il recap degli ultimi 5 secondi), Ultimate del gruppo, Debuff sul boss (copertura % e stato attuale). Con il pulsante ✎ si spostano, si ridimensionano e si salvano come layout con nome.
 - Il menu in alto permette di rivedere i fight precedenti della sessione.
 - La pagina si può aprire anche da un normale browser su `http://localhost:7777`.
 - Tutto resta sul PC: non c'è nessun server esterno e niente viene inviato a terzi.

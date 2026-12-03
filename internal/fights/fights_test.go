@@ -272,6 +272,12 @@ func TestTestdata(t *testing.T) {
 			if len(s.Players) < 8 || len(s.Players) > 12 || math.Abs(share-1) > 1e-6 || s.GroupDPS <= 0 {
 				t.Errorf("riepilogo incoerente: %d giocatori, quote %.4f, DPS %.0f", len(s.Players), share, s.GroupDPS)
 			}
+			if label == "Lokkestiiz" && (s.Debuffs == nil || len(s.Debuffs.Debuffs) == 0) {
+				t.Errorf("nessun debuff sul boss: %+v", s.Debuffs)
+			}
+			if n := len(h.tr.Ultimates(best.End)); n < 8 {
+				t.Errorf("ultimate di %d membri", n)
+			}
 		})
 	}
 }

@@ -75,7 +75,11 @@ type EnemyStats struct {
 	Shield    int
 	LastSeen  int64 // ms di log
 	Dead      bool
-	Engaged   bool // colpito dal gruppo
+	Engaged   bool  // colpito dal gruppo o che colpisce il gruppo
+	EngagedAt int64 // ms di log dell'ingaggio
+	DiedAt    int64 // ms di log della morte, 0 se vivo
+
+	debuffs map[string]*debuffStat // per nome del debuff
 }
 
 // Enemies restituisce i nemici: prima i boss, poi per vita massima.
@@ -163,6 +167,8 @@ type Tracker struct {
 
 	shields *shieldTracker
 	recap   *recapBuffer
+	debuffs map[int]map[debuffInstance]string // debuff attivi per unità ostile
+	ults    map[string]*ultState              // per chiave del giocatore
 
 	// OnEnd, se impostata, viene chiamata alla chiusura di ogni fight.
 	OnEnd func(*Fight)
@@ -170,7 +176,10 @@ type Tracker struct {
 
 // NewTracker crea un tracker che legge le unità da st.
 func NewTracker(st *state.State, cfg Config) *Tracker {
-	return &Tracker{cfg: cfg, st: st, nextID: 1, shields: newShieldTracker(), recap: newRecapBuffer()}
+	return &Tracker{
+		cfg: cfg, st: st, nextID: 1, shields: newShieldTracker(), recap: newRecapBuffer(),
+		debuffs: map[int]map[debuffInstance]string{}, ults: map[string]*ultState{},
+	}
 }
 
 // Current restituisce il fight attivo, o nil.
@@ -198,6 +207,8 @@ func (t *Tracker) Handle(ev parser.Event) {
 		t.inCombat, t.endCombatAt, t.lastActivity = false, 0, 0
 		t.shields.reset()
 		t.recap.reset()
+		clear(t.debuffs)
+		clear(t.ults)
 		return
 	}
 	now := ev.Time()
@@ -205,6 +216,13 @@ func (t *Tracker) Handle(ev parser.Event) {
 		t.Flush()
 	}
 	switch e := ev.(type) {
+	case *parser.UnitAdded:
+		t.forgetUnit(e.UnitID)
+	case *parser.UnitRemoved:
+		t.forgetUnit(e.UnitID)
+	case *parser.BeginCast:
+		t.observeUlt(now, e.Source)
+		t.observeCast(e)
 	case *parser.BeginCombat:
 		t.inCombat = true
 	case *parser.EndCombat:
@@ -227,25 +245,33 @@ func (t *Tracker) Handle(ev parser.Event) {
 		}
 		t.shields.observe(e.Source)
 		t.shields.observe(e.Target)
+		t.observeUlt(now, e.Source)
+		t.observeUlt(now, e.Target)
 		t.trackEnemy(now, e.Source)
 		t.trackEnemy(now, e.Target)
 		if damageResults[e.Result] && t.cur != nil {
 			// un nemico che colpisce il gruppo è "in combattimento"
 			if en := t.cur.enemies[e.Source.UnitID]; en != nil {
 				if tgt := t.st.Unit(e.Target.UnitID); tgt != nil && tgt.InGroup() {
-					en.Engaged = true
+					en.engage(now)
 				}
 			}
 		}
 		if (e.Result == "DIED" || e.Result == "DIED_XP") && t.cur != nil {
 			if en := t.cur.enemies[e.Target.UnitID]; en != nil {
+				if en.DiedAt == 0 {
+					en.DiedAt = now
+				}
 				en.Dead, en.Health = true, 0
 			}
 		}
 	case *parser.EffectChanged:
 		t.shields.effect(t.st, e)
+		t.observeUlt(now, e.Source)
+		t.observeUlt(now, e.Target)
 		t.trackEnemy(now, e.Source)
 		t.trackEnemy(now, e.Target)
+		t.debuffEffect(e)
 	}
 }
 
@@ -285,9 +311,17 @@ func (t *Tracker) trackEnemy(now int64, us parser.UnitState) {
 	if en == nil || en.Name != u.Name { // id nuovo o riusato
 		en = &EnemyStats{UnitID: us.UnitID, Name: u.Name, IsBoss: u.IsBoss}
 		t.cur.enemies[us.UnitID] = en
+		t.seedDebuffs(en, now)
 	}
 	en.Health, en.MaxHealth, en.Shield, en.LastSeen = us.Health, us.MaxHealth, us.Shield, now
-	en.Dead = us.Health <= 0
+	dead := us.Health <= 0
+	switch {
+	case dead && en.DiedAt == 0:
+		en.DiedAt = now
+	case !dead:
+		en.DiedAt = 0
+	}
+	en.Dead = dead
 }
 
 // Tick chiude il fight attivo se, al tempo di log now, è scaduto.
@@ -354,7 +388,7 @@ func (t *Tracker) damage(e *parser.CombatEvent) {
 	}
 	t.trackEnemy(now, e.Target)
 	if en := f.enemies[tgt.ID]; en != nil {
-		en.Engaged = true
+		en.engage(now)
 	}
 }
 

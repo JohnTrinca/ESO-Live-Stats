@@ -49,7 +49,8 @@ func (m *Meter) HandleLine(line string) {
 	m.st.Apply(ev)
 	m.tr.Handle(ev)
 	m.lastT = ev.Time()
-	if _, ok := ev.(*parser.CombatEvent); ok {
+	switch ev.(type) {
+	case *parser.CombatEvent, *parser.EffectChanged, *parser.BeginCast:
 		m.version++
 	}
 }
@@ -160,4 +161,11 @@ func (m *Meter) Death(id, n int) (fights.Death, bool) {
 		}
 	}
 	return fights.Death{}, false
+}
+
+// Ultimates restituisce l'ultimate attuale dei membri del gruppo.
+func (m *Meter) Ultimates() []fights.UltimateSummary {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.tr.Ultimates(m.lastT)
 }
