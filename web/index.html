@@ -8,9 +8,24 @@
 </head>
 <body>
   <header id="statusbar">
-    <span id="status">In attesa del backend…</span>
+    <span id="fight-dot" class="dot"></span>
+    <span id="fight-label">In attesa…</span>
+    <span id="fight-time" class="muted"></span>
+    <span class="spacer"></span>
+    <select id="fight-select" title="Fight da mostrare">
+      <option value="live">Corrente</option>
+    </select>
   </header>
-  <main id="grid"></main>
+  <div id="warning" hidden></div>
+
+  <main id="grid">
+    <section class="frame" id="frame-damage">
+      <h2>Danno alleati <span id="group-total" class="muted"></span></h2>
+      <ol id="damage-list" class="bars"></ol>
+    </section>
+  </main>
+
+  <footer id="logbar" class="muted"></footer>
   <script src="app.js"></script>
 </body>
 </html>

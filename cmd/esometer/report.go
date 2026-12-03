@@ -1,0 +1,85 @@
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"os"
+	"strconv"
+	"strings"
+	"text/tabwriter"
+
+	"github.com/JohnTrinca/ESO-Live-Stats/internal/fights"
+	"github.com/JohnTrinca/ESO-Live-Stats/internal/meter"
+)
+
+// runReport legge tutto il log e stampa un riepilogo per ogni fight.
+func runReport(path string, cfg fights.Config, minDurationMs int64, w io.Writer) error {
+	var all []fights.Summary
+	cfg.HistorySize = 0 // nessun limite
+	m := meter.New(cfg, func(f *fights.Fight) { all = append(all, f.Summary()) })
+	if err := readLines(path, m.HandleLine); err != nil {
+		return err
+	}
+	m.Flush()
+
+	st := m.Stats()
+	fmt.Fprintf(w, "%s: %d righe, %d errori, %d fight\n", path, st.Lines, st.Errors, len(all))
+	if st.LastError != "" {
+		fmt.Fprintf(w, "ultimo errore: %s\n", st.LastError)
+	}
+	for _, f := range all {
+		if f.DurationMs < minDurationMs {
+			continue
+		}
+		fmt.Fprintf(w, "\n#%d %s — %s — gruppo %s danni, %s DPS\n",
+			f.ID, f.Label, formatDuration(f.DurationMs), thousands(f.GroupDamage), thousands(int64(f.GroupDPS)))
+		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', tabwriter.AlignRight)
+		fmt.Fprintln(tw, "\tGiocatore\tAccount\tDanno\tDPS\t%\tDanno boss\tCure\tHPS\t")
+		for i, p := range f.Players {
+			fmt.Fprintf(tw, "%d.\t%s\t%s\t%s\t%s\t%.1f\t%s\t%s\t%s\t\n", i+1, p.Name, p.Account,
+				thousands(p.Damage), thousands(int64(p.DPS)), p.Share*100,
+				thousands(p.BossDamage), thousands(p.Healing), thousands(int64(p.HPS)))
+		}
+		tw.Flush()
+	}
+	return nil
+}
+
+// readLines chiama fn per ogni riga del file.
+func readLines(path string, fn func(string)) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, 1<<20), 16<<20)
+	for sc.Scan() {
+		fn(sc.Text())
+	}
+	return sc.Err()
+}
+
+func formatDuration(ms int64) string {
+	s := ms / 1000
+	return fmt.Sprintf("%d:%02d.%d", s/60, s%60, (ms%1000)/100)
+}
+
+// thousands formatta un intero con il punto come separatore delle migliaia.
+func thousands(v int64) string {
+	s := strconv.FormatInt(v, 10)
+	neg := strings.HasPrefix(s, "-")
+	s = strings.TrimPrefix(s, "-")
+	var b strings.Builder
+	for i, c := range s {
+		if i > 0 && (len(s)-i)%3 == 0 {
+			b.WriteByte('.')
+		}
+		b.WriteRune(c)
+	}
+	if neg {
+		return "-" + b.String()
+	}
+	return b.String()
+}

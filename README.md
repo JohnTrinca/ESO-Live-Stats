@@ -21,9 +21,20 @@ Nessun addon obbligatorio, nessun server esterno, nessuna interazione con il cli
 Requisiti: [Go](https://go.dev/dl/) 1.24 o superiore. Il frontend è HTML/CSS/JS puri in `web/`, senza npm né build step.
 
 ```
-go run ./cmd/esometer
+go run ./cmd/esometer                      # segue Encounter.log (percorso rilevato in automatico)
+go run ./cmd/esometer -log <percorso>      # percorso esplicito
 go vet ./...
 go test ./...
+```
+
+Senza essere in gioco:
+
+```
+# riepilogo di tutti i fight di un log
+go run ./cmd/esometer -replay Log-Esempio/<file> -report -min-duration 60s
+
+# rigioca un log nella pagina web (5x, saltando ai primi 6 minuti e 50 secondi)
+go run ./cmd/esometer -replay Log-Esempio/<file> -speed 5 -from 6m50s
 ```
 
 ### Struttura
