@@ -85,7 +85,8 @@ func (s *Server) logInfo() LogInfo {
 }
 
 // snapshot costruisce lo stato. topics, se non vuoto, limita i dati a
-// quelli richiesti: "damage", "heal", "taken", "abilities", "enemies",
+// quelli richiesti: "damage", "heal", "taken", "abilities", "cpm",
+// "synergies", "phases", "enemies",
 // "deaths", "debuffs", "buffs" (del fight) e "ultimates", "resources"
 // (stato attuale del gruppo).
 func (s *Server) snapshot(topics map[string]bool) State {
@@ -95,7 +96,8 @@ func (s *Server) snapshot(topics map[string]bool) State {
 	}
 	if f, ok := s.Meter.Current(); ok {
 		if len(topics) > 0 {
-			if !topics["damage"] && !topics["heal"] && !topics["taken"] && !topics["abilities"] {
+			if !topics["damage"] && !topics["heal"] && !topics["taken"] && !topics["abilities"] &&
+				!topics["cpm"] && !topics["synergies"] {
 				f.Players = nil
 			}
 			if !topics["abilities"] {
@@ -103,8 +105,17 @@ func (s *Server) snapshot(topics map[string]bool) State {
 					f.Players[i].Abilities = nil
 				}
 			}
+			if !topics["synergies"] {
+				f.Resurrections = nil
+				for i := range f.Players {
+					f.Players[i].Synergies = nil
+				}
+			}
 			if !topics["taken"] {
 				f.TakenBy = nil
+			}
+			if !topics["phases"] {
+				f.Phases = nil
 			}
 			if !topics["buffs"] {
 				f.Buffs = nil

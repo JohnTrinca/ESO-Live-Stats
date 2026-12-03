@@ -226,3 +226,19 @@ Sul fight di riferimento, cure + scudi per giocatore rispetto a ESO Logs: healer
 - Si seguono solo i buff Major/Minor e pochi altri (Empower, Powerful Assault, Aggressive Horn), per nome: i giocatori hanno decine di effetti permanenti che non interessano.
 - Copertura per giocatore dall'inizio alla fine del fight; i buff già attivi all'apertura del fight contano dall'inizio. La media è sui membri presenti nel fight.
 - Non ancora confrontati con ESO Logs.
+
+### CPM
+
+- `BEGIN_CAST` è registrato per **tutti** i membri del gruppo e comprende attacchi leggeri e pesanti («Light Attack (…)», «Heavy Attack (…)»), cambio arma, bash, schivate, break free, pozioni («Restore Magicka», «Restore Health»…) e sinergie.
+- I `BEGIN_CAST` degli attacchi leggeri sono sempre almeno quanti i colpi a segno (gli altri sono mancati o fuori combattimento): sono la fonte completa.
+- CPM = (skill + attacchi leggeri) al minuto sulla durata del fight; weaving = attacchi leggeri per skill. Non contano sinergie, pozioni, schivate, bash, cambio arma e attacchi pesanti. I cast dei 3 s prima del primo danno contano nel fight.
+- Su Lokkestiiz (primo kill) i CPM vanno da 22 a 63.
+
+### Sinergie e resurrezioni
+
+- Le sinergie si riconoscono dall'ultimo campo di `EFFECT_INFO` (abilityId della sinergia concessa): 19 nel log di esempio (Healing Combustion, Feeding Frenzy, Purify, Radiate, Grave Robber, Runebreak, Conduit…).
+- Una resurrezione è il cast «Resurrect» completato (`END_CAST COMPLETED` con lo stesso castTrackId), seguito da `COMBAT_EVENT SOUL_GEM_RESURRECTION_ACCEPTED` (sorgente = chi resuscita, bersaglio = chi è morto) quando chi è morto accetta, anche 10–15 s dopo: entro 30 s sono la stessa resurrezione.
+
+### Timer e fasi
+
+- Per il boss principale si registra il momento in cui la vita scende sotto ogni soglia del 10%; la stima del tempo alla morte è lineare (vita tolta dall'ingaggio diviso il tempo trascorso). Lokkestiiz, primo kill: 90% a 0:11, 50% a 1:45, 10% a 4:27; le pause tra 80→70% e 50→40% sono le fasi in volo.

@@ -234,3 +234,23 @@ ol.resources .stam .fill { background: #3d9a4d; }
 
 /* Buff di gruppo */
 .bars.buffs .bar { background: #2f6f6a; }
+
+/* CPM */
+.bars.cpm .bar { background: #6a5a2a; }
+.bars.cpm li.local .bar { background: #8a7530; }
+
+/* Timer e fasi */
+.phase-timer { font-size: 2.2em; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); }
+.phase-timer.active { color: var(--fg); }
+.phase-boss { text-align: center; font-size: 0.9em; margin-bottom: 6px; }
+ol.phase-marks { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 12px; }
+ol.phase-marks li { display: flex; gap: 8px; break-inside: avoid; font-variant-numeric: tabular-nums; }
+ol.phase-marks .pct { min-width: 2.6em; font-weight: 600; }
+ol.phase-marks .split { margin-left: auto; font-size: 0.85em; }
+
+/* Sinergie e resurrezioni */
+.bars.synergies .bar { background: #4a5a8a; }
+.bars.synergies li.local .bar { background: #5a6fae; }
+ol.rez { list-style: none; margin: 0; padding: 0; font-size: 0.9em; }
+ol.rez li { display: flex; gap: 6px; }
+ol.rez .at { min-width: 3em; font-variant-numeric: tabular-nums; }

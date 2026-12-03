@@ -35,12 +35,17 @@ func runReport(path string, cfg fights.Config, minDurationMs int64, w io.Writer)
 		fmt.Fprintf(w, "\n#%d %s — %s — gruppo %s danni, %s DPS\n",
 			f.ID, f.Label, formatDuration(f.DurationMs), thousands(f.GroupDamage), thousands(int64(f.GroupDPS)))
 		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', tabwriter.AlignRight)
-		fmt.Fprintln(tw, "\tGiocatore\tAccount\tDanno\tDPS\t%\tDanno boss\tCure\tHPS\tScudi\tCure+scudi\tSubito\tMorti\t")
+		fmt.Fprintln(tw, "\tGiocatore\tAccount\tDanno\tDPS\t%\tDanno boss\tCure\tHPS\tScudi\tCure+scudi\tSubito\tMorti\tCPM\tLA/skill\tSinergie\t")
 		for i, p := range f.Players {
-			fmt.Fprintf(tw, "%d.\t%s\t%s\t%s\t%s\t%.1f\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t\n", i+1, p.Name, p.Account,
+			syn := 0
+			for _, s := range p.Synergies {
+				syn += s.Count
+			}
+			fmt.Fprintf(tw, "%d.\t%s\t%s\t%s\t%s\t%.1f\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%.1f\t%.2f\t%d\t\n", i+1, p.Name, p.Account,
 				thousands(p.Damage), thousands(int64(p.DPS)), p.Share*100,
 				thousands(p.BossDamage), thousands(p.Healing), thousands(int64(p.HPS)),
-				thousands(p.Shielding), thousands(p.Healing+p.Shielding), thousands(p.Taken), p.Deaths)
+				thousands(p.Shielding), thousands(p.Healing+p.Shielding), thousands(p.Taken), p.Deaths,
+				p.CPM, p.Weave, syn)
 		}
 		tw.Flush()
 		if d := f.Debuffs; d != nil && len(d.Debuffs) > 0 {
@@ -69,6 +74,16 @@ func runReport(path string, cfg fights.Config, minDurationMs int64, w io.Writer)
 				parts = append(parts, fmt.Sprintf("%s (%s) %s", tk.Ability, tk.Source, thousands(tk.Amount)))
 			}
 			fmt.Fprintf(w, "   danno subito %s: %s\n", thousands(f.Taken), strings.Join(parts, ", "))
+		}
+		if ph := f.Phases; ph != nil && len(ph.Marks) > 0 {
+			var parts []string
+			for _, m := range ph.Marks {
+				parts = append(parts, fmt.Sprintf("%d%% %s", m.Pct, formatDuration(m.OffsetMs)))
+			}
+			fmt.Fprintf(w, "   fasi di %s: %s\n", ph.Target, strings.Join(parts, ", "))
+		}
+		for _, r := range f.Resurrections {
+			fmt.Fprintf(w, "   resurrezione a %s: %s → %s (pietra dell'anima: %v)\n", formatDuration(r.OffsetMs), r.By, r.Target, r.SoulGem)
 		}
 	}
 	return nil

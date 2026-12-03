@@ -46,7 +46,12 @@ type PlayerStats struct {
 	Shielding  int64 // danno assorbito dagli scudi lanciati
 	Taken      int64 // danno subito dai nemici
 
+	LightAttacks int // attacchi leggeri (BEGIN_CAST)
+	HeavyAttacks int
+	Skills       int // skill della barra, senza sinergie, pozioni, schivate…
+
 	abilities map[string]*abilityStat // danno fatto, per nome dell'abilità
+	synergies map[string]int          // sinergie usate, per nome
 }
 
 // Fight è un combattimento, attivo o concluso.
@@ -69,6 +74,8 @@ type Fight struct {
 	deaths  []*Death
 	taken   map[takenKey]*takenStat         // danno subito dal gruppo, per abilità e nemico
 	buffs   map[string]map[string]*coverage // per giocatore e nome del buff
+
+	resurrections []Resurrection
 }
 
 // EnemyStats è l'ultimo stato noto di un nemico nel fight.
@@ -86,6 +93,7 @@ type EnemyStats struct {
 	DiedAt    int64 // ms di log della morte, 0 se vivo
 
 	debuffs map[string]*debuffStat // per nome del debuff
+	marks   map[int]int64          // soglie di vita superate (solo boss): % → ms di log
 }
 
 // Enemies restituisce i nemici: prima i boss, poi per vita massima.
@@ -177,6 +185,10 @@ type Tracker struct {
 	buffs   map[int]map[debuffInstance]string // buff seguiti attivi per membro del gruppo
 	members map[string]*memberState           // per chiave del giocatore
 
+	synergies map[int]bool      // abilityId delle sinergie (da EFFECT_INFO)
+	preCasts  []pendingCast     // cast dei secondi prima del fight
+	rezCasts  map[int64]rezCast // resurrezioni in corso, per castTrackId
+
 	// OnEnd, se impostata, viene chiamata alla chiusura di ogni fight.
 	OnEnd func(*Fight)
 }
@@ -186,7 +198,7 @@ func NewTracker(st *state.State, cfg Config) *Tracker {
 	return &Tracker{
 		cfg: cfg, st: st, nextID: 1, shields: newShieldTracker(), recap: newRecapBuffer(),
 		debuffs: map[int]map[debuffInstance]string{}, buffs: map[int]map[debuffInstance]string{},
-		members: map[string]*memberState{},
+		members: map[string]*memberState{}, synergies: map[int]bool{}, rezCasts: map[int64]rezCast{},
 	}
 }
 
@@ -218,6 +230,9 @@ func (t *Tracker) Handle(ev parser.Event) {
 		clear(t.debuffs)
 		clear(t.buffs)
 		clear(t.members)
+		clear(t.synergies)
+		clear(t.rezCasts)
+		t.preCasts = t.preCasts[:0]
 		return
 	}
 	now := ev.Time()
@@ -232,6 +247,13 @@ func (t *Tracker) Handle(ev parser.Event) {
 	case *parser.BeginCast:
 		t.observeMember(now, e.Source)
 		t.observeCast(e)
+		t.cast(e)
+	case *parser.EndCast:
+		t.endCast(e)
+	case *parser.EffectInfo:
+		if e.SynergyAbilityID != 0 {
+			t.synergies[e.SynergyAbilityID] = true
+		}
 	case *parser.BeginCombat:
 		t.inCombat = true
 	case *parser.EndCombat:
@@ -249,6 +271,8 @@ func (t *Tracker) Handle(ev parser.Event) {
 		case healResults[e.Result]:
 			t.heal(e)
 			t.incoming(e, "heal")
+		case e.Result == "SOUL_GEM_RESURRECTION_ACCEPTED":
+			t.resurrected(now, e.Source.UnitID, e.Target.UnitID, true)
 		case e.Result == "DIED" || e.Result == "DIED_XP":
 			t.died(e)
 		}
@@ -332,6 +356,7 @@ func (t *Tracker) trackEnemy(now int64, us parser.UnitState) {
 		en.DiedAt = 0
 	}
 	en.Dead = dead
+	en.markPhases(now)
 }
 
 // Tick chiude il fight attivo se, al tempo di log now, è scaduto.
@@ -390,6 +415,7 @@ func (t *Tracker) damage(e *parser.CombatEvent) {
 		t.nextID++
 		t.cur = f
 		t.seedBuffs(f, now)
+		t.flushPreCasts(f, now)
 	}
 	f.End = now
 	t.lastActivity = now

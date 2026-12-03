@@ -8,7 +8,7 @@
 //   title     titolo mostrato nel frame
 //   topics    dati che gli servono dallo stream: "damage", "heal", "enemies",
 //             "deaths", "ultimates", "debuffs", "taken", "abilities",
-//             "resources", "buffs"
+//             "resources", "buffs", "cpm", "phases", "synergies"
 //   size      dimensione iniziale nella griglia {w, h} (12 colonne)
 //   defaults  impostazioni predefinite
 //   settings  campi del pannello impostazioni:
