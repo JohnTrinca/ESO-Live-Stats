@@ -189,4 +189,17 @@ Regole confermate dal confronto:
 - si conta solo il danno verso unità `HOSTILE`;
 - durata = dal primo all'ultimo danno del gruppo.
 
-Da fare per il frame Healing: attribuire gli scudi a chi li ha lanciati (incrociando `EFFECT_CHANGED` e il campo scudo dello stato unità) e mostrarli in una colonna separata, come previsto dall'analisi.
+### Scudi
+
+Il log non dice chi ha lanciato lo scudo che assorbe un danno. Lo si ricava così (`internal/fights/shields.go`):
+- quando un `EFFECT_CHANGED` (`GAINED`/`UPDATED`) fa salire il valore dello scudo del bersaglio, quell.effetto è uno scudo di chi l.ha lanciato, con capacità pari all.aumento;
+- `FADED` lo rimuove;
+- ogni `DAMAGE_SHIELDED` consuma per primo lo scudo applicato per ultimo (LIFO).
+
+Sul fight di riferimento, cure + scudi per giocatore rispetto a ESO Logs: healer e tank entro il 5% (Galatea 1,195 M contro 1,20 M; Ritaunta 534k contro 529k; Alastaray 2,81 M contro 2,93 M), DPS entro il 15% su valori piccoli. Le strategie FIFO e proporzionale danno risultati peggiori.
+
+### Morti
+
+- `DIED` e `DIED_XP` sullo stesso giocatore entro 1 s sono la stessa morte.
+- Il colpo finale (`DAMAGE` con overkill nel campo overflow) è scritto **dopo** `DIED`, con lo stesso tempo.
+- Morte di riferimento: Galatea a 3:33, Glacial Fist del Frost Atronach, come in ESO Logs.

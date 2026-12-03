@@ -35,6 +35,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/health", s.health)
 	mux.HandleFunc("GET /api/state", s.state)
 	mux.HandleFunc("GET /api/fights/{id}", s.fight)
+	mux.HandleFunc("GET /api/fights/{id}/deaths/{n}", s.death)
 	mux.HandleFunc("GET /api/stream", s.stream)
 	mux.HandleFunc("GET /api/layouts", s.getLayouts)
 	mux.HandleFunc("PUT /api/layouts", s.putLayouts)
@@ -93,6 +94,9 @@ func (s *Server) snapshot(topics map[string]bool) State {
 		if len(topics) > 0 {
 			if !topics["damage"] && !topics["heal"] {
 				f.Players = nil
+			}
+			if !topics["deaths"] {
+				f.Deaths = nil
 			}
 			if !topics["enemies"] {
 				f.Enemies = nil
@@ -183,4 +187,21 @@ func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-cache")
 	_ = json.NewEncoder(w).Encode(v)
+}
+
+// death restituisce il recap di una morte: gli ultimi secondi di danni,
+// cure e scudi ricevuti.
+func (s *Server) death(w http.ResponseWriter, r *http.Request) {
+	id, err1 := strconv.Atoi(r.PathValue("id"))
+	n, err2 := strconv.Atoi(r.PathValue("n"))
+	if err1 != nil || err2 != nil {
+		http.Error(w, "parametri non validi", http.StatusBadRequest)
+		return
+	}
+	d, ok := s.Meter.Death(id, n)
+	if !ok {
+		http.Error(w, "morte non trovata", http.StatusNotFound)
+		return
+	}
+	writeJSON(w, d)
 }

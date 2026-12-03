@@ -150,3 +150,43 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; ma
 /* gridstack: maniglia di ridimensionamento visibile solo in modifica */
 .grid-stack-item > .ui-resizable-handle { display: none; }
 body.editing .grid-stack-item > .ui-resizable-handle { display: block; }
+
+/* healing: cure + scudi */
+.bars.heal .bar { background: #2f7d4a; }
+.bars.heal li.local .bar { background: #3f9d5e; }
+.bars.heal .bar.shield-bar { background: #8fa3b8; opacity: 0.7; }
+
+/* morti e recap */
+ol.deaths { list-style: none; margin: 0; padding: 0; }
+ol.deaths li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 3px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+ol.deaths li:hover, ol.deaths li.open { background: var(--bar); }
+ol.deaths li.local .name { color: var(--dmg-local); }
+ol.deaths .death-t { font-variant-numeric: tabular-nums; min-width: 2.8em; }
+ol.deaths .name { font-weight: 600; white-space: nowrap; }
+ol.deaths .death-cause { color: #e08a7a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.recap { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 4px; font-size: 0.9em; overflow: auto; max-height: 100%; }
+.recap-head { font-weight: 600; margin-bottom: 4px; }
+.recap-row { display: flex; gap: 6px; align-items: center; padding: 1px 0; }
+.recap-t { min-width: 3.2em; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.recap-ability { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recap-source { max-width: 30%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.9em; }
+.recap-amount { min-width: 5em; text-align: right; font-variant-numeric: tabular-nums; }
+.recap-row.damage .recap-amount { color: #e0695a; }
+.recap-row.heal .recap-amount { color: #5ec27a; }
+.recap-row.shield .recap-amount { color: #a9bccf; }
+.recap-hp {
+  width: 40px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, #5ec27a var(--hp), #3a1f1f var(--hp));
+  flex: none;
+}
+.recap-totals { font-size: 0.9em; margin-bottom: 4px; }

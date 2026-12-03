@@ -51,6 +51,8 @@ function defaultLayouts() {
         widgets: [
           { id: "w1", type: "damage", x: 0, y: 0, w: 12, h: 14, settings: {} },
           { id: "w2", type: "enemies", x: 0, y: 14, w: 12, h: 5, settings: {} },
+          { id: "w3", type: "heal", x: 0, y: 19, w: 6, h: 9, settings: {} },
+          { id: "w4", type: "deaths", x: 6, y: 19, w: 6, h: 9, settings: {} },
         ],
       },
     ],

@@ -43,6 +43,7 @@ type PlayerStats struct {
 	BossDamage int64
 	Healing    int64
 	Overheal   int64
+	Shielding  int64 // danno assorbito dagli scudi lanciati
 }
 
 // Fight è un combattimento, attivo o concluso.
@@ -54,10 +55,14 @@ type Fight struct {
 	Active      bool
 	GroupDamage int64
 	BossDamage  int64
-	Bosses      []string
+
+	OtherShielding        int64 // scudi di unità fuori dal gruppo
+	UnattributedShielding int64 // assorbimenti senza scudo noto
+	Bosses                []string
 
 	players map[string]*PlayerStats
 	enemies map[int]*EnemyStats // per unitId
+	deaths  []*Death
 }
 
 // EnemyStats è l'ultimo stato noto di un nemico nel fight.
@@ -119,10 +124,7 @@ func (f *Fight) Players() []*PlayerStats {
 }
 
 func (f *Fight) player(u *state.Unit) *PlayerStats {
-	key := fmt.Sprintf("u%d", u.ID)
-	if u.CharacterID != 0 {
-		key = fmt.Sprintf("c%d", u.CharacterID)
-	}
+	key := playerKey(u)
 	p := f.players[key]
 	if p == nil {
 		p = &PlayerStats{Key: key}
@@ -159,13 +161,16 @@ type Tracker struct {
 	endCombatAt  int64
 	lastActivity int64
 
+	shields *shieldTracker
+	recap   *recapBuffer
+
 	// OnEnd, se impostata, viene chiamata alla chiusura di ogni fight.
 	OnEnd func(*Fight)
 }
 
 // NewTracker crea un tracker che legge le unità da st.
 func NewTracker(st *state.State, cfg Config) *Tracker {
-	return &Tracker{cfg: cfg, st: st, nextID: 1}
+	return &Tracker{cfg: cfg, st: st, nextID: 1, shields: newShieldTracker(), recap: newRecapBuffer()}
 }
 
 // Current restituisce il fight attivo, o nil.
@@ -191,6 +196,8 @@ func (t *Tracker) Handle(ev parser.Event) {
 		// nuova sessione: il tempo riparte da zero
 		t.Flush()
 		t.inCombat, t.endCombatAt, t.lastActivity = false, 0, 0
+		t.shields.reset()
+		t.recap.reset()
 		return
 	}
 	now := ev.Time()
@@ -205,11 +212,21 @@ func (t *Tracker) Handle(ev parser.Event) {
 		t.endCombatAt = now
 	case *parser.CombatEvent:
 		switch {
+		case e.Result == "DAMAGE_SHIELDED":
+			t.damage(e) // scudo di un nemico: conta come danno del gruppo
+			t.shielded(e)
+			t.incoming(e, "shield")
 		case damageResults[e.Result]:
 			t.damage(e)
+			t.incoming(e, "damage")
 		case healResults[e.Result]:
 			t.heal(e)
+			t.incoming(e, "heal")
+		case e.Result == "DIED" || e.Result == "DIED_XP":
+			t.died(e)
 		}
+		t.shields.observe(e.Source)
+		t.shields.observe(e.Target)
 		t.trackEnemy(now, e.Source)
 		t.trackEnemy(now, e.Target)
 		if damageResults[e.Result] && t.cur != nil {
@@ -226,8 +243,32 @@ func (t *Tracker) Handle(ev parser.Event) {
 			}
 		}
 	case *parser.EffectChanged:
+		t.shields.effect(t.st, e)
 		t.trackEnemy(now, e.Source)
 		t.trackEnemy(now, e.Target)
+	}
+}
+
+// shielded attribuisce il danno assorbito da uno scudo su un membro del
+// gruppo a chi ha lanciato lo scudo.
+func (t *Tracker) shielded(e *parser.CombatEvent) {
+	tgt := t.st.Unit(e.Target.UnitID)
+	if tgt == nil || !tgt.InGroup() || e.Hit <= 0 {
+		return
+	}
+	f := t.cur
+	rest := t.shields.absorb(e.Target.UnitID, e.Hit, func(caster *state.Unit, v int) {
+		if f == nil {
+			return
+		}
+		if caster.InGroup() {
+			f.player(caster).Shielding += int64(v)
+		} else {
+			f.OtherShielding += int64(v)
+		}
+	})
+	if f != nil {
+		f.UnattributedShielding += int64(rest)
 	}
 }
 

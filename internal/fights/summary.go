@@ -13,6 +13,10 @@ type Summary struct {
 	Active      bool            `json:"active"`
 	Players     []PlayerSummary `json:"players"`
 	Enemies     []EnemySummary  `json:"enemies"`
+	Deaths      []Death         `json:"deaths"` // senza recap: vedi Fight.Death
+
+	OtherShielding        int64 `json:"otherShielding"`
+	UnattributedShielding int64 `json:"unattributedShielding"`
 }
 
 // EnemySummary è lo stato di un nemico per il frame "Vita nemici".
@@ -59,6 +63,9 @@ type PlayerSummary struct {
 	Healing    int64   `json:"healing"`
 	HPS        float64 `json:"hps"`
 	Overheal   int64   `json:"overheal"`
+	Shielding  int64   `json:"shielding"`
+	SPS        float64 `json:"sps"`
+	Deaths     int     `json:"deaths"`
 }
 
 // Summary calcola DPS, HPS e quote del fight.
@@ -74,12 +81,21 @@ func (f *Fight) Summary() Summary {
 		ID: f.ID, Label: f.Label(), Zone: f.Zone, StartUnixMs: f.StartUnixMs,
 		DurationMs: d, GroupDamage: f.GroupDamage, GroupDPS: perSec(f.GroupDamage),
 		BossDamage: f.BossDamage, Active: f.Active,
+		OtherShielding: f.OtherShielding, UnattributedShielding: f.UnattributedShielding,
+	}
+	deathsByKey := map[string]int{}
+	for _, death := range f.deaths {
+		dc := *death
+		dc.Recap = nil // il recap si chiede a parte
+		s.Deaths = append(s.Deaths, dc)
+		deathsByKey[death.playerKey]++
 	}
 	for _, p := range f.Players() {
 		ps := PlayerSummary{
 			Name: p.Name, Account: p.Account, IsLocal: p.IsLocal, ClassID: p.ClassID,
 			Damage: p.Damage, DPS: perSec(p.Damage), BossDamage: p.BossDamage,
 			Healing: p.Healing, HPS: perSec(p.Healing), Overheal: p.Overheal,
+			Shielding: p.Shielding, SPS: perSec(p.Shielding), Deaths: deathsByKey[p.Key],
 		}
 		if f.GroupDamage > 0 {
 			ps.Share = float64(p.Damage) / float64(f.GroupDamage)

@@ -35,11 +35,12 @@ func runReport(path string, cfg fights.Config, minDurationMs int64, w io.Writer)
 		fmt.Fprintf(w, "\n#%d %s — %s — gruppo %s danni, %s DPS\n",
 			f.ID, f.Label, formatDuration(f.DurationMs), thousands(f.GroupDamage), thousands(int64(f.GroupDPS)))
 		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', tabwriter.AlignRight)
-		fmt.Fprintln(tw, "\tGiocatore\tAccount\tDanno\tDPS\t%\tDanno boss\tCure\tHPS\t")
+		fmt.Fprintln(tw, "\tGiocatore\tAccount\tDanno\tDPS\t%\tDanno boss\tCure\tHPS\tScudi\tCure+scudi\tMorti\t")
 		for i, p := range f.Players {
-			fmt.Fprintf(tw, "%d.\t%s\t%s\t%s\t%s\t%.1f\t%s\t%s\t%s\t\n", i+1, p.Name, p.Account,
+			fmt.Fprintf(tw, "%d.\t%s\t%s\t%s\t%s\t%.1f\t%s\t%s\t%s\t%s\t%s\t%d\t\n", i+1, p.Name, p.Account,
 				thousands(p.Damage), thousands(int64(p.DPS)), p.Share*100,
-				thousands(p.BossDamage), thousands(p.Healing), thousands(int64(p.HPS)))
+				thousands(p.BossDamage), thousands(p.Healing), thousands(int64(p.HPS)),
+				thousands(p.Shielding), thousands(p.Healing+p.Shielding), p.Deaths)
 		}
 		tw.Flush()
 	}

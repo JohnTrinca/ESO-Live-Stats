@@ -59,7 +59,10 @@ ESOMeter.registerWidget({
           : fight.groupDps;
         total.textContent = settings.metric === "damage" ? compact(groupValue) : `${compact(groupValue)} DPS`;
 
-        const players = [...fight.players].sort((a, b) => value(b) - value(a)).slice(0, settings.maxRows);
+        const players = fight.players
+          .filter((p) => p.damage > 0)
+          .sort((a, b) => value(b) - value(a))
+          .slice(0, settings.maxRows);
         const top = Math.max(1, ...players.map(value));
         const sum = fight.players.reduce((s, p) => s + value(p), 0) || 1;
         list.replaceChildren(

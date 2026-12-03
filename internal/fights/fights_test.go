@@ -102,6 +102,74 @@ func TestDamageAttribution(t *testing.T) {
 	}
 }
 
+// effect costruisce un EFFECT_CHANGED da src a dst con lo scudo del bersaglio.
+func effect(t int64, change string, ability, src, dst, shield int) string {
+	unit := func(id, sh int) string {
+		return fmt.Sprintf("%d,100/100,0/0,0/0,0/500,0/1000,%d,0.5,0.5,0.0", id, sh)
+	}
+	return fmt.Sprintf("%d,EFFECT_CHANGED,%s,1,1,%d,%s,%s", t, change, ability, unit(src, 0), unit(dst, shield))
+}
+
+func TestShieldAttribution(t *testing.T) {
+	h := newHarness(t)
+	h.feed(setup...)
+	h.feed(
+		`1000,BEGIN_COMBAT`,
+		hit(1000, "DAMAGE", 1, 90, 100, 0),      // apre il fight
+		effect(1100, "GAINED", 500, 2, 1, 300),  // scudo di Due su Uno: 300
+		effect(1200, "GAINED", 600, 50, 1, 500), // scudo del pet di Due: +200 (ultimo applicato)
+		hit(1300, "DAMAGE_SHIELDED", 90, 1, 250, 0),
+		effect(1400, "FADED", 600, 50, 1, 250),
+		hit(1500, "DAMAGE_SHIELDED", 90, 1, 100, 0),
+		hit(1600, "DAMAGE_SHIELDED", 90, 2, 70, 0), // nessuno scudo noto su Due
+	)
+	s := h.tr.Current().Summary()
+	var due PlayerSummary
+	for _, p := range s.Players {
+		if p.Name == "Due" {
+			due = p
+		}
+	}
+	if due.Shielding != 350 || s.UnattributedShielding != 70 {
+		t.Errorf("scudi: Due %d, non attribuiti %d", due.Shielding, s.UnattributedShielding)
+	}
+}
+
+func TestDeathRecap(t *testing.T) {
+	h := newHarness(t)
+	h.feed(setup...)
+	h.feed(
+		`1000,BEGIN_COMBAT`,
+		hit(1000, "DAMAGE", 1, 90, 100, 0),
+		hit(1500, "DAMAGE", 90, 2, 40, 0), // fuori dalla finestra di 5 s
+		hit(7000, "HEAL", 1, 2, 30, 0),
+		hit(8000, "DAMAGE", 91, 2, 60, 0),
+		hit(9000, "DIED", 90, 2, 0, 0),
+		hit(9000, "CRITICAL_DAMAGE", 90, 2, 90, 20), // nel log il colpo finale segue DIED
+		hit(9100, "DIED_XP", 90, 2, 0, 0),           // stessa morte
+	)
+	s := h.tr.Current().Summary()
+	if len(s.Deaths) != 1 || s.Deaths[0].Name != "Due" || s.Deaths[0].Killer != "Lokkestiiz" || s.Deaths[0].OffsetMs != 8000 {
+		t.Fatalf("morti: %+v", s.Deaths)
+	}
+	if s.Deaths[0].Recap != nil {
+		t.Error("il riepilogo non deve contenere il recap")
+	}
+	d, ok := h.tr.Current().Death(1)
+	if !ok || len(d.Recap) != 3 {
+		t.Fatalf("recap: %+v", d.Recap)
+	}
+	if r := d.Recap[2]; r.Kind != "damage" || r.Amount != 90 || r.Overflow != 20 || r.OffsetMs != 0 || r.Source != "Lokkestiiz" {
+		t.Errorf("colpo finale: %+v", r)
+	}
+	if d.Recap[0].Kind != "heal" || d.Recap[0].OffsetMs != -2000 {
+		t.Errorf("primo evento: %+v", d.Recap[0])
+	}
+	if _, ok := h.tr.Current().Death(2); ok {
+		t.Error("Death(2) non deve esistere")
+	}
+}
+
 func TestSegmentation(t *testing.T) {
 	h := newHarness(t)
 	var ended []*Fight

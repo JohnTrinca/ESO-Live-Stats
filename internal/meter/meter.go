@@ -146,3 +146,18 @@ func (m *Meter) Fight(id int) (fights.Summary, bool) {
 	}
 	return fights.Summary{}, false
 }
+
+// Death restituisce la morte n (da 1) del fight id, con il recap.
+func (m *Meter) Death(id, n int) (fights.Death, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if f := m.tr.Current(); f != nil && f.ID == id {
+		return f.Death(n)
+	}
+	for _, f := range m.tr.History() {
+		if f.ID == id {
+			return f.Death(n)
+		}
+	}
+	return fights.Death{}, false
+}
