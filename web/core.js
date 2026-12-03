@@ -7,7 +7,8 @@
 //   type      identificatore stabile (salvato nei layout)
 //   title     titolo mostrato nel frame
 //   topics    dati che gli servono dallo stream: "damage", "heal", "enemies",
-//             "deaths", "ultimates", "debuffs"
+//             "deaths", "ultimates", "debuffs", "taken", "abilities",
+//             "resources", "buffs"
 //   size      dimensione iniziale nella griglia {w, h} (12 colonne)
 //   defaults  impostazioni predefinite
 //   settings  campi del pannello impostazioni:
@@ -51,5 +52,18 @@ window.ESOMeter = (() => {
     return li;
   }
 
-  return { widgets, registerWidget, compact, duration, el, barRow };
+  // impostazione comune della dimensione del testo
+  const scaleSetting = {
+    key: "scale",
+    label: "Dimensione testo",
+    type: "select",
+    options: [
+      ["0.85", "Piccola"],
+      ["1", "Normale"],
+      ["1.2", "Grande"],
+      ["1.5", "Molto grande"],
+    ],
+  };
+
+  return { widgets, registerWidget, compact, duration, el, barRow, scaleSetting };
 })();

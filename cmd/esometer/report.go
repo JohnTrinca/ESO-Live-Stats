@@ -35,12 +35,12 @@ func runReport(path string, cfg fights.Config, minDurationMs int64, w io.Writer)
 		fmt.Fprintf(w, "\n#%d %s — %s — gruppo %s danni, %s DPS\n",
 			f.ID, f.Label, formatDuration(f.DurationMs), thousands(f.GroupDamage), thousands(int64(f.GroupDPS)))
 		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', tabwriter.AlignRight)
-		fmt.Fprintln(tw, "\tGiocatore\tAccount\tDanno\tDPS\t%\tDanno boss\tCure\tHPS\tScudi\tCure+scudi\tMorti\t")
+		fmt.Fprintln(tw, "\tGiocatore\tAccount\tDanno\tDPS\t%\tDanno boss\tCure\tHPS\tScudi\tCure+scudi\tSubito\tMorti\t")
 		for i, p := range f.Players {
-			fmt.Fprintf(tw, "%d.\t%s\t%s\t%s\t%s\t%.1f\t%s\t%s\t%s\t%s\t%s\t%d\t\n", i+1, p.Name, p.Account,
+			fmt.Fprintf(tw, "%d.\t%s\t%s\t%s\t%s\t%.1f\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t\n", i+1, p.Name, p.Account,
 				thousands(p.Damage), thousands(int64(p.DPS)), p.Share*100,
 				thousands(p.BossDamage), thousands(p.Healing), thousands(int64(p.HPS)),
-				thousands(p.Shielding), thousands(p.Healing+p.Shielding), p.Deaths)
+				thousands(p.Shielding), thousands(p.Healing+p.Shielding), thousands(p.Taken), p.Deaths)
 		}
 		tw.Flush()
 		if d := f.Debuffs; d != nil && len(d.Debuffs) > 0 {
@@ -52,6 +52,23 @@ func runReport(path string, cfg fights.Config, minDurationMs int64, w io.Writer)
 				parts = append(parts, fmt.Sprintf("%s %.0f%%", db.Name, db.Uptime*100))
 			}
 			fmt.Fprintf(w, "   debuff su %s (%s): %s\n", d.Target, formatDuration(d.WindowMs), strings.Join(parts, ", "))
+		}
+		if len(f.Buffs) > 0 {
+			var parts []string
+			for _, b := range f.Buffs {
+				if len(parts) == 12 {
+					break
+				}
+				parts = append(parts, fmt.Sprintf("%s %.0f%%", b.Name, b.Uptime*100))
+			}
+			fmt.Fprintf(w, "   buff medi sul gruppo: %s\n", strings.Join(parts, ", "))
+		}
+		if len(f.TakenBy) > 0 {
+			var parts []string
+			for _, tk := range f.TakenBy[:min(5, len(f.TakenBy))] {
+				parts = append(parts, fmt.Sprintf("%s (%s) %s", tk.Ability, tk.Source, thousands(tk.Amount)))
+			}
+			fmt.Fprintf(w, "   danno subito %s: %s\n", thousands(f.Taken), strings.Join(parts, ", "))
 		}
 	}
 	return nil

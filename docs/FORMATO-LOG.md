@@ -215,3 +215,14 @@ Sul fight di riferimento, cure + scudi per giocatore rispetto a ESO Logs: healer
 - La copertura si misura sul bersaglio principale (il boss ingaggiato con più vita massima), dall'ingaggio alla morte o all'ultimo danno del fight.
 - Il set di Alkosh compare come **Line-Breaker** (insieme a Roar of Alkosh), Z'en come **Touch of Z'en**.
 - ESO Logs, con il filtro "tutti i nemici", dà coperture più alte (es. Major Breach 70% contro il 57% sul solo Lokkestiiz) perché conta anche gli add durante le fasi in volo; il confronto sul solo boss non è stato possibile dall'interfaccia web.
+
+### Danno subito
+
+- Conta il danno dei nemici (sorgente ostile, anche tramite pet) sui membri del gruppo, **overkill compreso**: così i totali per giocatore coincidono con ESO Logs (Lokkestiiz, primo kill: 7.513.129 contro 7,51m; Galatea 666.805 contro 666,8k).
+- Negli eventi `DAMAGE_SHIELDED` l'abilityId è quello dello **scudo** che assorbe (es. 40237 Reviving Barrier), non dell'attacco: nel dettaglio per abilità quel danno è raggruppato come «Assorbito dagli scudi».
+
+### Buff di gruppo
+
+- Si seguono solo i buff Major/Minor e pochi altri (Empower, Powerful Assault, Aggressive Horn), per nome: i giocatori hanno decine di effetti permanenti che non interessano.
+- Copertura per giocatore dall'inizio alla fine del fight; i buff già attivi all'apertura del fight contano dall'inizio. La media è sui membri presenti nel fight.
+- Non ancora confrontati con ESO Logs.

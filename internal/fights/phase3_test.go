@@ -74,7 +74,7 @@ func TestUltimates(t *testing.T) {
 		ultLine(2000, 1, 20), // ha usato l'ultimate
 		ultLine(5000, 2, 500),
 	)
-	u := h.tr.Ultimates(5000)
+	u := h.tr.Group(5000)
 	if len(u) != 2 {
 		t.Fatalf("ultimate: %+v", u)
 	}

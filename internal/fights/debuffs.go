@@ -82,7 +82,10 @@ func (t *Tracker) debuffEffect(e *parser.EffectChanged) {
 }
 
 // forgetUnit dimentica i debuff di un'unità rimossa o il cui id è riusato.
-func (t *Tracker) forgetUnit(id int) { delete(t.debuffs, id) }
+func (t *Tracker) forgetUnit(id int) {
+	delete(t.debuffs, id)
+	delete(t.buffs, id)
+}
 
 // seedDebuffs copia sul nemico appena registrato i debuff già attivi.
 func (t *Tracker) seedDebuffs(en *EnemyStats, now int64) {

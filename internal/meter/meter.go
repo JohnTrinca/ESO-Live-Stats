@@ -163,9 +163,9 @@ func (m *Meter) Death(id, n int) (fights.Death, bool) {
 	return fights.Death{}, false
 }
 
-// Ultimates restituisce l'ultimate attuale dei membri del gruppo.
-func (m *Meter) Ultimates() []fights.UltimateSummary {
+// Group restituisce lo stato attuale dei membri del gruppo.
+func (m *Meter) Group() []fights.MemberSummary {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.tr.Ultimates(m.lastT)
+	return m.tr.Group(m.lastT)
 }

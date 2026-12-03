@@ -44,6 +44,9 @@ type PlayerStats struct {
 	Healing    int64
 	Overheal   int64
 	Shielding  int64 // danno assorbito dagli scudi lanciati
+	Taken      int64 // danno subito dai nemici
+
+	abilities map[string]*abilityStat // danno fatto, per nome dell'abilità
 }
 
 // Fight è un combattimento, attivo o concluso.
@@ -55,6 +58,7 @@ type Fight struct {
 	Active      bool
 	GroupDamage int64
 	BossDamage  int64
+	Taken       int64 // danno subito dal gruppo
 
 	OtherShielding        int64 // scudi di unità fuori dal gruppo
 	UnattributedShielding int64 // assorbimenti senza scudo noto
@@ -63,6 +67,8 @@ type Fight struct {
 	players map[string]*PlayerStats
 	enemies map[int]*EnemyStats // per unitId
 	deaths  []*Death
+	taken   map[takenKey]*takenStat         // danno subito dal gruppo, per abilità e nemico
+	buffs   map[string]map[string]*coverage // per giocatore e nome del buff
 }
 
 // EnemyStats è l'ultimo stato noto di un nemico nel fight.
@@ -168,7 +174,8 @@ type Tracker struct {
 	shields *shieldTracker
 	recap   *recapBuffer
 	debuffs map[int]map[debuffInstance]string // debuff attivi per unità ostile
-	ults    map[string]*ultState              // per chiave del giocatore
+	buffs   map[int]map[debuffInstance]string // buff seguiti attivi per membro del gruppo
+	members map[string]*memberState           // per chiave del giocatore
 
 	// OnEnd, se impostata, viene chiamata alla chiusura di ogni fight.
 	OnEnd func(*Fight)
@@ -178,7 +185,8 @@ type Tracker struct {
 func NewTracker(st *state.State, cfg Config) *Tracker {
 	return &Tracker{
 		cfg: cfg, st: st, nextID: 1, shields: newShieldTracker(), recap: newRecapBuffer(),
-		debuffs: map[int]map[debuffInstance]string{}, ults: map[string]*ultState{},
+		debuffs: map[int]map[debuffInstance]string{}, buffs: map[int]map[debuffInstance]string{},
+		members: map[string]*memberState{},
 	}
 }
 
@@ -208,7 +216,8 @@ func (t *Tracker) Handle(ev parser.Event) {
 		t.shields.reset()
 		t.recap.reset()
 		clear(t.debuffs)
-		clear(t.ults)
+		clear(t.buffs)
+		clear(t.members)
 		return
 	}
 	now := ev.Time()
@@ -221,7 +230,7 @@ func (t *Tracker) Handle(ev parser.Event) {
 	case *parser.UnitRemoved:
 		t.forgetUnit(e.UnitID)
 	case *parser.BeginCast:
-		t.observeUlt(now, e.Source)
+		t.observeMember(now, e.Source)
 		t.observeCast(e)
 	case *parser.BeginCombat:
 		t.inCombat = true
@@ -245,8 +254,8 @@ func (t *Tracker) Handle(ev parser.Event) {
 		}
 		t.shields.observe(e.Source)
 		t.shields.observe(e.Target)
-		t.observeUlt(now, e.Source)
-		t.observeUlt(now, e.Target)
+		t.observeMember(now, e.Source)
+		t.observeMember(now, e.Target)
 		t.trackEnemy(now, e.Source)
 		t.trackEnemy(now, e.Target)
 		if damageResults[e.Result] && t.cur != nil {
@@ -267,11 +276,12 @@ func (t *Tracker) Handle(ev parser.Event) {
 		}
 	case *parser.EffectChanged:
 		t.shields.effect(t.st, e)
-		t.observeUlt(now, e.Source)
-		t.observeUlt(now, e.Target)
+		t.observeMember(now, e.Source)
+		t.observeMember(now, e.Target)
 		t.trackEnemy(now, e.Source)
 		t.trackEnemy(now, e.Target)
 		t.debuffEffect(e)
+		t.buffEffect(e)
 	}
 }
 
@@ -356,6 +366,10 @@ func (t *Tracker) Flush() {
 func (t *Tracker) damage(e *parser.CombatEvent) {
 	src := t.st.Owner(e.Source.UnitID)
 	tgt := t.st.Unit(e.Target.UnitID)
+	if src != nil && src.IsHostile() && tgt != nil && tgt.InGroup() && e.Hit > 0 {
+		t.taken(e, src, tgt)
+		return
+	}
 	if src == nil || !src.InGroup() || tgt == nil || !tgt.IsHostile() || e.Hit <= 0 {
 		return
 	}
@@ -370,9 +384,12 @@ func (t *Tracker) damage(e *parser.CombatEvent) {
 			Active:      true,
 			players:     map[string]*PlayerStats{},
 			enemies:     map[int]*EnemyStats{},
+			taken:       map[takenKey]*takenStat{},
+			buffs:       map[string]map[string]*coverage{},
 		}
 		t.nextID++
 		t.cur = f
+		t.seedBuffs(f, now)
 	}
 	f.End = now
 	t.lastActivity = now
@@ -380,6 +397,7 @@ func (t *Tracker) damage(e *parser.CombatEvent) {
 	hit := int64(e.Hit)
 	p := f.player(src)
 	p.Damage += hit
+	p.ability(t.st.AbilityName(e.AbilityID)).add(hit, e.Result)
 	f.GroupDamage += hit
 	if tgt.IsBoss {
 		p.BossDamage += hit

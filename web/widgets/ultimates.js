@@ -49,7 +49,7 @@ ESOMeter.registerWidget({
 
     return {
       update(_fight, state) {
-        const ults = ((state && state.ultimates) || [])
+        const ults = ((state && state.group) || [])
           .slice()
           .sort(order[settings.sort] || order.ult)
           .slice(0, settings.maxRows);

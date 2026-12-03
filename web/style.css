@@ -203,3 +203,34 @@ ol.deaths .death-cause { color: #e08a7a; white-space: nowrap; overflow: hidden; 
 .bars.debuffs .dot { color: var(--muted); flex: none; width: 1.1em; text-align: center; font-size: 0.8em; }
 .bars.debuffs li.active .dot { color: #c7a2f0; }
 .bars.debuffs li.missing .name, .bars.debuffs li.missing .value { color: #d06a5a; }
+
+/* Danno subito */
+.bars.taken .bar { background: #7a4a24; }
+.bars.taken li.local .bar { background: #9a6230; }
+.bars.taken li.absorbed .bar { background: #55606e; }
+
+/* Risorse alleati */
+ol.resources { list-style: none; margin: 0; padding: 0; }
+ol.resources li {
+  display: grid;
+  grid-template-columns: minmax(5em, 1fr) 1.2fr 1fr 1fr;
+  align-items: center;
+  gap: 6px;
+  height: 1.6em;
+  padding: 0 4px;
+}
+ol.resources .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ol.resources li.local .name { color: var(--dmg-local); }
+ol.resources li.stale { opacity: 0.45; }
+ol.resources li.dead .name { text-decoration: line-through; color: var(--muted); }
+ol.resources .res { position: relative; height: 0.7em; background: var(--bar); border-radius: 2px; overflow: hidden; }
+ol.resources .fill { position: absolute; inset: 0 auto 0 0; }
+ol.resources .hp .fill { background: #b03a3a; }
+ol.resources .mag .fill { background: #3a6fc0; }
+ol.resources .stam .fill { background: #3d9a4d; }
+
+/* Dettaglio abilità */
+.player-pick { width: 100%; margin-bottom: 4px; }
+
+/* Buff di gruppo */
+.bars.buffs .bar { background: #2f6f6a; }

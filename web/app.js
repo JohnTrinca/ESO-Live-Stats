@@ -57,6 +57,17 @@ function defaultLayouts() {
           { id: "w6", type: "debuffs", x: 6, y: 28, w: 6, h: 9, settings: {} },
         ],
       },
+      {
+        name: "Analisi",
+        widgets: [
+          { id: "a1", type: "damage", x: 0, y: 0, w: 6, h: 12, settings: {} },
+          { id: "a2", type: "abilities", x: 6, y: 0, w: 6, h: 12, settings: {} },
+          { id: "a3", type: "taken", x: 0, y: 12, w: 6, h: 9, settings: {} },
+          { id: "a4", type: "resources", x: 6, y: 12, w: 6, h: 9, settings: {} },
+          { id: "a5", type: "buffs", x: 0, y: 21, w: 6, h: 10, settings: {} },
+          { id: "a6", type: "buffs", x: 6, y: 21, w: 6, h: 10, settings: { group: "defensive" } },
+        ],
+      },
     ],
   };
 }
@@ -188,8 +199,11 @@ function showLayout(name) {
   store.set("layout", layout.name);
   for (const inst of instances.values()) if (inst.api && inst.api.destroy) inst.api.destroy();
   instances.clear();
+  // removeAll va chiamato fuori da batchUpdate: dentro, gridstack non
+  // toglie gli elementi dal DOM e i frame del layout precedente restano
+  grid.removeAll(true);
+  grid.el.querySelectorAll(".grid-stack-item").forEach((n) => n.remove());
   grid.batchUpdate();
-  grid.removeAll();
   for (const w of layout.widgets) addFrameToGrid(w, false);
   grid.batchUpdate(false);
   renderLayoutSelect();

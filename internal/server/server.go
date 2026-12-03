@@ -57,11 +57,11 @@ type LogInfo struct {
 
 // State è il payload di /api/state e dello stream.
 type State struct {
-	Version   string                   `json:"version"`
-	Fight     *fights.Summary          `json:"fight"`
-	History   []fights.Header          `json:"history"`             // dal più recente; il dettaglio con /api/fights/{id}
-	Ultimates []fights.UltimateSummary `json:"ultimates,omitempty"` // stato attuale, non legato al fight
-	Log       LogInfo                  `json:"log"`
+	Version string                 `json:"version"`
+	Fight   *fights.Summary        `json:"fight"`
+	History []fights.Header        `json:"history"`         // dal più recente; il dettaglio con /api/fights/{id}
+	Group   []fights.MemberSummary `json:"group,omitempty"` // stato attuale del gruppo, non legato al fight
+	Log     LogInfo                `json:"log"`
 }
 
 func (s *Server) logInfo() LogInfo {
@@ -84,9 +84,10 @@ func (s *Server) logInfo() LogInfo {
 	return info
 }
 
-// snapshot costruisce lo stato. topics, se non vuoto, limita i dati del
-// fight a quelli richiesti ("damage", "heal", "enemies", "deaths",
-// "debuffs", "ultimates").
+// snapshot costruisce lo stato. topics, se non vuoto, limita i dati a
+// quelli richiesti: "damage", "heal", "taken", "abilities", "enemies",
+// "deaths", "debuffs", "buffs" (del fight) e "ultimates", "resources"
+// (stato attuale del gruppo).
 func (s *Server) snapshot(topics map[string]bool) State {
 	out := State{Version: s.Version, History: []fights.Header{}, Log: s.logInfo()}
 	for _, h := range s.Meter.History() {
@@ -94,8 +95,19 @@ func (s *Server) snapshot(topics map[string]bool) State {
 	}
 	if f, ok := s.Meter.Current(); ok {
 		if len(topics) > 0 {
-			if !topics["damage"] && !topics["heal"] {
+			if !topics["damage"] && !topics["heal"] && !topics["taken"] && !topics["abilities"] {
 				f.Players = nil
+			}
+			if !topics["abilities"] {
+				for i := range f.Players {
+					f.Players[i].Abilities = nil
+				}
+			}
+			if !topics["taken"] {
+				f.TakenBy = nil
+			}
+			if !topics["buffs"] {
+				f.Buffs = nil
 			}
 			if !topics["deaths"] {
 				f.Deaths = nil
@@ -109,8 +121,8 @@ func (s *Server) snapshot(topics map[string]bool) State {
 		}
 		out.Fight = &f
 	}
-	if len(topics) == 0 || topics["ultimates"] {
-		out.Ultimates = s.Meter.Ultimates()
+	if len(topics) == 0 || topics["ultimates"] || topics["resources"] {
+		out.Group = s.Meter.Group()
 	}
 	return out
 }

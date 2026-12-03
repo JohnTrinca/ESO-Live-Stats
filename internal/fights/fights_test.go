@@ -275,7 +275,7 @@ func TestTestdata(t *testing.T) {
 			if label == "Lokkestiiz" && (s.Debuffs == nil || len(s.Debuffs.Debuffs) == 0) {
 				t.Errorf("nessun debuff sul boss: %+v", s.Debuffs)
 			}
-			if n := len(h.tr.Ultimates(best.End)); n < 8 {
+			if n := len(h.tr.Group(best.End)); n < 8 {
 				t.Errorf("ultimate di %d membri", n)
 			}
 		})
