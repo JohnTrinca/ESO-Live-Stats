@@ -31,6 +31,23 @@ Al primo avvio viene creato `config.json` accanto all'eseguibile:
 
 I layout della dashboard si salvano in `layouts.json`, nella stessa cartella. Per tornare alle impostazioni predefinite basta cancellare i due file.
 
+### Se il log non viene trovato
+
+All'avvio la console scrive `seguo <percorso>`. Se Encounter.log non c'è, elenca i percorsi provati e resta in attesa che compaia.
+
+1. In gioco scrivi `/encounterlog` in chat: il file viene creato solo dopo, e il comando va ripetuto a ogni login.
+2. Se il gioco salva i documenti altrove, apri `config.json` e scrivi il percorso completo in `logPath`. In JSON le barre rovesciate vanno raddoppiate, oppure puoi usare le barre normali:
+
+   ```json
+   "logPath": "D:\\Documenti\\Elder Scrolls Online\\live\\Logs\\Encounter.log"
+   ```
+
+   ```json
+   "logPath": "D:/Documenti/Elder Scrolls Online/live/Logs/Encounter.log"
+   ```
+
+   Poi riavvia `esometer.exe`. Per trovare il file, in Esplora risorse cerca `Encounter.log` dentro la cartella `Elder Scrolls Online`.
+
 ## Uso
 
 - La dashboard è fatta di frame: Danni, Vita nemici, Cure (con gli scudi), Morti (con il recap degli ultimi 5 secondi), Ultimate del gruppo, Debuff sul boss (copertura % e stato attuale), Danno subito, Risorse alleati, Dettaglio abilità, Buff di gruppo, CPM, Timer e fasi, Sinergie e resurrezioni. Ci sono due layout pronti: «Predefinito» per il combattimento e «Analisi» per i dettagli. Con il pulsante ✎ si spostano, si ridimensionano e si salvano come layout con nome.

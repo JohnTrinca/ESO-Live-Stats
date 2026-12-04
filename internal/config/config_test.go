@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -40,5 +41,14 @@ func TestLoadPartialAndInvalid(t *testing.T) {
 		if _, _, err := Load(p); err == nil {
 			t.Errorf("%s: atteso errore", name)
 		}
+	}
+}
+
+func TestLoadBackslashHint(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.json")
+	os.WriteFile(p, []byte(`{"logPath": "D:\Logs\Encounter.log"}`), 0o644)
+	_, _, err := Load(p)
+	if err == nil || !strings.Contains(err.Error(), "oppure /") {
+		t.Errorf("atteso il suggerimento sulle barre: %v", err)
 	}
 }

@@ -104,6 +104,9 @@ func main() {
 			path = tailer.DetectPath()
 		}
 		log.Printf("seguo %s", path)
+		if _, err := os.Stat(path); err != nil {
+			logNotFound(path, conf.LogPath != "", cfgPath)
+		}
 		source = startLive(ctx, path, m)
 	}
 
@@ -146,4 +149,21 @@ func fail(msg string) {
 		fmt.Scanln()
 	}
 	os.Exit(1)
+}
+
+// logNotFound spiega cosa fare quando Encounter.log non c'è ancora: il
+// meter resta in attesa e si aggancia appena il file compare.
+func logNotFound(path string, fromConfig bool, cfgPath string) {
+	log.Printf("Encounter.log non trovato: resto in attesa che compaia.")
+	log.Printf("  - in gioco scrivi /encounterlog in chat (va ripetuto a ogni login)")
+	if fromConfig {
+		log.Printf("  - controlla \"logPath\" in %s", cfgPath)
+		return
+	}
+	log.Printf("  - percorsi provati:")
+	for _, p := range tailer.CandidatePaths() {
+		log.Printf("      %s", p)
+	}
+	log.Printf("  - se il log è altrove, scrivi il percorso completo in \"logPath\" in %s", cfgPath)
+	log.Printf(`    (es. "logPath": "D:/Documenti/Elder Scrolls Online/live/Logs/Encounter.log", con le barre /) e riavvia`)
 }

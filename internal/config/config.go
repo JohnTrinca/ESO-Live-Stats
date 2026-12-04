@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"strings"
 )
 
 // Config sono le impostazioni modificabili dall'utente.
@@ -45,6 +46,9 @@ func Load(path string) (cfg Config, created bool, err error) {
 		return cfg, false, err
 	}
 	if err := json.Unmarshal(data, &cfg); err != nil {
+		if strings.Contains(err.Error(), "escape") {
+			return Default(), false, fmt.Errorf("%s non valido: %w (nei percorsi usa le barre doppie \\\\ oppure /, es. \"D:/Giochi/Encounter.log\")", path, err)
+		}
 		return Default(), false, fmt.Errorf("%s non valido: %w", path, err)
 	}
 	return cfg, false, cfg.Validate()
